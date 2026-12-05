@@ -1,3 +1,4 @@
+/** Core domain types for Saath matrimonial profiles, interests, and chats. */
 export type ManagedBy = 'Self' | 'Parent / Guardian' | 'Sibling' | 'Close Friend';
 
 export type MarriageTimeline =

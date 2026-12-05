@@ -1,3 +1,4 @@
+/** Authentication screen supporting OTP login, signup, and instant demo access. */
 import React, { useState } from 'react';
 import { ShieldCheck, Sparkles, Lock, ArrowRight, HeartHandshake, CheckCircle2 } from 'lucide-react';
 

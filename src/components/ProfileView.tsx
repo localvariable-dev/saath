@@ -1,3 +1,4 @@
+/** User profile editor, Discreet Mode controls, Family Take invite, and preferences. */
 import React, { useState } from 'react';
 import { CheckCircle2, Copy, Lock, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { PrivacyMode, UserAccount } from '../types';

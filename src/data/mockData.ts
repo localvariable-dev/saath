@@ -1,3 +1,4 @@
+/** Curated mock profiles, guided prompt bank, and starter conversations for demo mode. */
 import { Conversation, InterestItem, Profile, UserAccount } from '../types';
 
 export const PROMPT_BANK = [

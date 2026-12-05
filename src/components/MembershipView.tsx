@@ -1,3 +1,4 @@
+/** Transparent membership tiers focused on control and precision rather than dark patterns. */
 import React from 'react';
 import { Check, ShieldCheck, Sliders, Sparkles } from 'lucide-react';
 import { UserAccount } from '../types';

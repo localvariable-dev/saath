@@ -1,3 +1,4 @@
+/** Match conversations with turn-taking indicators, meeting invites, and safety nudges. */
 import React, { useState } from 'react';
 import {
   AlertTriangle,

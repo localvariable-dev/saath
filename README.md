@@ -20,3 +20,17 @@ Saath replaces high-volume, appearance-only swiping with intentional, structured
 5. **Matches & Chat** (`ChatView.tsx`) — Turn-taking indicators, Meeting scheduler, Family Card share, We Met feedback, and Graceful Exit.
 6. **My Profile & Preferences** (`ProfileView.tsx`) — Prompt editor, Discreet Mode, Family Take invite, and partner filters.
 7. **Membership** (`MembershipView.tsx`) — Transparent, control-focused pricing tiers.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+To type-check and build for production:
+
+```bash
+npm run typecheck
+npm run build
+```

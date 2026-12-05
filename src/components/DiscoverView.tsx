@@ -1,3 +1,4 @@
+/** Curated daily discovery feed with filters, shortlist, and Convo Starters modal. */
 import React, { useMemo, useState } from 'react';
 import {
   Bookmark,

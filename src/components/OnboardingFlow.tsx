@@ -1,3 +1,4 @@
+/** Six-step progressive onboarding flow with live Prompt Coach and verification. */
 import React, { useState } from 'react';
 import {
   ArrowLeft,

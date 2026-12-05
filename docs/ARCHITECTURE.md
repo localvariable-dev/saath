@@ -12,3 +12,8 @@
 - Curated daily discovery stack & shortlist
 - Received/sent interests with anchored prompt context
 - Active conversations with turn-taking (`whoseTurn`), meeting proposals, and closure state
+
+## Core Domain Entities
+- `Profile`: Personal, career, cultural, dietary, verification, prompts, and `familyTake`.
+- `InterestItem`: Anchored to a specific `promptQuestion` + personal `note`.
+- `Conversation`: Tracks `whoseTurn`, `messages`, `meetingProposed`, and `weMetFeedback`.

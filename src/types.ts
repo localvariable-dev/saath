@@ -1,0 +1,115 @@
+export type ManagedBy = 'Self' | 'Parent / Guardian' | 'Sibling' | 'Close Friend';
+
+export type MarriageTimeline =
+  | 'Within 6 months'
+  | 'Within 1 year'
+  | '1–2 years'
+  | 'Getting to know first';
+
+export type DietType = 'Vegetarian' | 'Eggetarian' | 'Non-Vegetarian' | 'Vegan' | 'Jain';
+
+export type PrivacyMode = 'Open to Verified' | 'Blurred Until Interest' | 'Discreet (No Public Search)';
+
+export interface PromptItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: 'Values' | 'Lifestyle' | 'Family' | 'Future';
+}
+
+export interface PhotoItem {
+  id: string;
+  url: string;
+  caption: string;
+}
+
+export interface FamilyTake {
+  authorName: string;
+  relation: string;
+  quote: string;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  age: number;
+  gender: 'Woman' | 'Man' | 'Non-binary';
+  height: string;
+  city: string;
+  hometown: string;
+  relocation: 'Open to relocate' | 'Prefer same city' | 'Flexible globally';
+  managedBy: ManagedBy;
+  timeline: MarriageTimeline;
+  faith: string;
+  community: string;
+  motherTongue: string;
+  education: string;
+  profession: string;
+  company: string;
+  diet: DietType;
+  habits: string;
+  verifiedId: boolean;
+  verifiedWork: boolean;
+  activeLabel: string;
+  privacyMode: PrivacyMode;
+  matchNote?: string;
+  compatibilityScore: number;
+  sharedGround: string[];
+  photos: PhotoItem[];
+  prompts: PromptItem[];
+  familyTake?: FamilyTake;
+  convoStarters: string[];
+}
+
+export interface InterestItem {
+  id: string;
+  profile: Profile;
+  direction: 'received' | 'sent';
+  anchoredTarget: string;
+  note: string;
+  timestamp: string;
+  status: 'pending' | 'accepted' | 'declined';
+  isPriority?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: 'me' | 'them' | 'system';
+  text: string;
+  timestamp: string;
+  anchoredTo?: string;
+  meetingProposal?: {
+    type: 'Coffee' | 'Video Call' | 'Family Intro';
+    date: string;
+    location: string;
+    status: 'proposed' | 'accepted';
+  };
+}
+
+export interface Conversation {
+  id: string;
+  profile: Profile;
+  turn: 'yours' | 'theirs' | 'new';
+  lastActive: string;
+  anchoredContext: string;
+  messages: ChatMessage[];
+  weMetStatus?: 'not_yet' | 'met_positive' | 'met_no_spark';
+}
+
+export interface PartnerPreferences {
+  ageRange: [number, number];
+  cities: string[];
+  faiths: string[];
+  diets: DietType[];
+  verifiedOnly: boolean;
+  timeline: string;
+}
+
+export interface UserAccount {
+  emailOrPhone: string;
+  profile: Profile;
+  preferences: PartnerPreferences;
+  membership: 'Free' | 'Saath Plus' | 'Saath Concierge';
+  dailyIntrosRemaining: number;
+  priorityNotesRemaining: number;
+}

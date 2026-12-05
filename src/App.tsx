@@ -1,3 +1,4 @@
+/** Root application shell managing route state, curated discovery, interests, and chat. */
 import React, { useState } from 'react';
 import {
   Compass,

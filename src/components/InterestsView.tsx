@@ -1,3 +1,4 @@
+/** Interests inbox showing received notes, sent interests, and shortlisted profiles. */
 import React, { useState } from 'react';
 import { Check, CheckCircle2, Clock, Heart, Sparkles, X } from 'lucide-react';
 import { InterestItem, Profile } from '../types';

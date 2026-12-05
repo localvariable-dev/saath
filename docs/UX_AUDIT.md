@@ -12,3 +12,7 @@ Evaluated against the 13-point Designer's Checklist:
 - [x] **Button alternatives & labels**: Full button parity for every action.
 - [x] **Honest paywall**: Membership sells filters and capacity, never blurred "Likes You" teasers.
 - [x] **Outcome-oriented north star**: Built-in **We Met** feedback loop.
+
+## North-Star & Guardrail Metrics
+- **North Star**: Reciprocal conversations reaching 5+ messages and positive **We Met** outcomes.
+- **Guardrails**: Report rate, block rate, ghost rate, and respectful closure completion.

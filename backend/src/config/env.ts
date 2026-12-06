@@ -21,6 +21,9 @@ const envSchema = z.object({
   S3_PUBLIC_CDN_URL: z.string().optional(),
   SMS_PROVIDER: z.enum(['console', 'twilio']).default('console'),
   EMAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export const env = envSchema.parse(process.env);

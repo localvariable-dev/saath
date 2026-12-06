@@ -1,26 +1,39 @@
 /** Bilingual interests inbox showing received notes, sent interests, and shortlisted profiles. */
 import React, { useEffect, useState } from 'react';
-import { Check, CheckCircle2, Clock, Heart, Sparkles, X } from 'lucide-react';
-import { InterestItem, Profile } from '../types';
+import { Check, CheckCircle2, Clock, Heart, Lock, Sparkles, X } from 'lucide-react';
+import { InterestItem, MembershipTierName, Profile } from '../types';
 import { useLocale } from '../i18n/LocaleContext';
 
 interface InterestsViewProps {
   interests: InterestItem[];
   shortlistedProfiles: Profile[];
+  membership: MembershipTierName;
+  shortlistedByCount?: number;
+  initialTab?: 'received' | 'sent' | 'shortlisted';
   onAcceptInterest: (interest: InterestItem) => void;
   onDeclineInterest: (interestId: string, reason?: string) => void;
   onGoToDiscover: () => void;
+  onOpenMembership?: () => void;
 }
 
 export const InterestsView: React.FC<InterestsViewProps> = ({
   interests,
   shortlistedProfiles,
+  membership,
+  shortlistedByCount = 0,
+  initialTab,
   onAcceptInterest,
   onDeclineInterest,
   onGoToDiscover,
+  onOpenMembership,
 }) => {
   const { t } = useLocale();
-  const [tab, setTab] = useState<'received' | 'sent' | 'shortlisted'>('received');
+  const isPaid = membership !== 'Free';
+  const [tab, setTab] = useState<'received' | 'sent' | 'shortlisted'>(initialTab ?? 'received');
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [declineTarget, setDeclineTarget] = useState<InterestItem | null>(null);
   const [declineReason, setDeclineReason] = useState(t.interests.declineReasons[0]);
 
@@ -33,9 +46,37 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
-      <div className="mb-6">
-        <h1 className="font-display text-3xl font-semibold text-[#1F1A17]">{t.interests.title}</h1>
-        <p className="text-sm text-[#6B615A]">{t.interests.subtitle}</p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-[#1F1A17]">{t.interests.title}</h1>
+          <p className="text-sm text-[#6B615A]">{t.interests.subtitle}</p>
+        </div>
+
+        <div className="px-3.5 py-2 rounded-2xl bg-[#FAF7F2] border border-[#EAE2D6] text-xs flex items-center gap-2">
+          {isPaid ? (
+            <>
+              <Sparkles className="w-3.5 h-3.5 text-[#8B2635] shrink-0" />
+              <span className="text-[#1F1A17] font-medium">
+                {t.interests.shortlistedByPrefix} <strong>{shortlistedByCount}</strong>{' '}
+                {t.interests.shortlistedBySuffix}
+              </span>
+            </>
+          ) : (
+            <>
+              <Lock className="w-3.5 h-3.5 text-[#8B2635] shrink-0" />
+              <span className="text-[#6B615A]">{t.interests.shortlistedByLockedDesc}</span>
+              {onOpenMembership && (
+                <button
+                  type="button"
+                  onClick={onOpenMembership}
+                  className="font-semibold text-[#8B2635] hover:underline shrink-0 cursor-pointer"
+                >
+                  {t.interests.unlockInsightsBtn}
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       <div className="flex gap-2 border-b border-[#EAE2D6] mb-6">

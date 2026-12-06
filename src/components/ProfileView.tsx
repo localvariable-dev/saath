@@ -1,17 +1,24 @@
 /** Bilingual user profile editor, Marathi cultural roots, Family Biodata Card preview, and preferences. */
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Copy, FileText, Lock, ShieldCheck, Sparkles, Users } from 'lucide-react';
-import { FamilyValuesType, ManglikStatus, PrivacyMode, UserAccount } from '../types';
+import { DietType, FamilyValuesType, ManglikStatus, PrivacyMode, UserAccount } from '../types';
+import { getDefaultLookingFor } from '../utils/matching';
 import { useLocale } from '../i18n/LocaleContext';
 import { FamilyBiodataModal } from './FamilyBiodataModal';
 
 interface ProfileViewProps {
   account: UserAccount;
   onUpdateAccount: (updated: UserAccount) => void;
+  onOpenMembership?: () => void;
 }
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccount }) => {
+export const ProfileView: React.FC<ProfileViewProps> = ({
+  account,
+  onUpdateAccount,
+  onOpenMembership,
+}) => {
   const { t } = useLocale();
+  const isPaid = account.membership !== 'Free';
   const [savedToast, setSavedToast] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [showBiodataModal, setShowBiodataModal] = useState(false);
@@ -40,10 +47,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
   );
 
   const [verifiedOnly, setVerifiedOnly] = useState(account.preferences.verifiedOnly);
+  const [lookingFor, setLookingFor] = useState<'Woman' | 'Man' | 'Any'>(
+    account.preferences.lookingFor ?? getDefaultLookingFor(account.profile.gender)
+  );
+  const [citiesInput, setCitiesInput] = useState(account.preferences.cities.join(', '));
+  const [preferredDiets, setPreferredDiets] = useState<DietType[]>(account.preferences.diets);
+  const [preferredTimeline, setPreferredTimeline] = useState(account.preferences.timeline || 'Any');
   const [ageMin, setAgeMin] = useState(account.preferences.ageRange[0]);
   const [ageMax, setAgeMax] = useState(account.preferences.ageRange[1]);
   const [manglikPref, setManglikPref] = useState<'Any' | 'No' | 'Anshik' | 'Yes'>(
     account.preferences.manglikPreference ?? 'Any'
+  );
+
+  const completenessChecks = [
+    account.profile.photos.length >= 2,
+    Boolean(matchNote.trim()),
+    Boolean(nativePlace.trim() || subCommunity.trim()),
+    Boolean(gotra.trim() || rashi.trim()),
+    Boolean(fatherOcc.trim() || motherOcc.trim()),
+    Boolean(account.profile.familyTake?.quote),
+    account.profile.prompts.length >= 2,
+  ];
+  const completenessPct = Math.round(
+    (completenessChecks.filter(Boolean).length / completenessChecks.length) * 100
   );
 
   useEffect(() => {
@@ -85,6 +111,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
       },
       preferences: {
         ...account.preferences,
+        lookingFor,
+        cities: citiesInput
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean),
+        diets: preferredDiets,
+        timeline: preferredTimeline,
         verifiedOnly,
         ageRange: [ageMin, ageMax],
         manglikPreference: manglikPref,
@@ -137,6 +170,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
             {t.profile.managedBy} {t.enums.managedBy[account.profile.managedBy]} •{' '}
             {t.profile.timeline} {t.enums.timeline[account.profile.timeline]}
           </p>
+          <div className="mt-3 max-w-sm">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#6B615A] mb-1">
+              <span>{t.profile.completenessTitle}</span>
+              <span className="text-[#8B2635]">{completenessPct}%</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-[#F4EFE6] overflow-hidden">
+              <div
+                className="h-full bg-[#2E6F40] rounded-full transition-all"
+                style={{ width: `${completenessPct}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-[#6B615A] mt-1">{t.profile.completenessTip}</p>
+          </div>
         </div>
       </div>
 
@@ -154,13 +200,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
         <button
           type="button"
           onClick={() => {
+            if (!isPaid) {
+              onOpenMembership?.();
+              return;
+            }
             setCopiedInvite(true);
             setTimeout(() => setCopiedInvite(false), 2000);
           }}
           className="shrink-0 px-4 py-2 rounded-xl bg-white border border-[#DFD6C7] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
         >
-          <Copy className="w-3.5 h-3.5" />
-          {copiedInvite ? t.profile.inviteCopied : t.profile.inviteBtn}
+          {isPaid ? <Copy className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-[#8B2635]" />}
+          {isPaid
+            ? copiedInvite
+              ? t.profile.inviteCopied
+              : t.profile.inviteBtn
+            : t.profile.coManagerLockedBtn}
         </button>
       </div>
 
@@ -340,7 +394,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-4 pt-2 border-t border-[#EAE2D6]">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-[#EAE2D6]">
+          <div>
+            <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+              {t.profile.lookingForLabel}
+            </label>
+            <select
+              value={lookingFor}
+              onChange={(e) => setLookingFor(e.target.value as 'Woman' | 'Man' | 'Any')}
+              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm bg-white"
+            >
+              <option value="Woman">{t.onboarding.lookingForOptions.Woman}</option>
+              <option value="Man">{t.onboarding.lookingForOptions.Man}</option>
+              <option value="Any">{t.onboarding.lookingForOptions.Any}</option>
+            </select>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-[#6B615A] mb-1">
               {t.profile.preferredAgeRange}
@@ -364,6 +433,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
 
           <div>
             <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+              {t.profile.preferredCitiesLabel}
+            </label>
+            <input
+              value={citiesInput}
+              onChange={(e) => setCitiesInput(e.target.value)}
+              placeholder={t.profile.preferredCitiesPlaceholder}
+              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#6B615A] mb-1">
               {t.profile.preferredManglikLabel}
             </label>
             <select
@@ -380,6 +461,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
             </select>
           </div>
 
+          <div>
+            <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+              {t.profile.preferredTimelineLabel}
+            </label>
+            <select
+              value={preferredTimeline}
+              onChange={(e) => setPreferredTimeline(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm bg-white"
+            >
+              <option value="Any">{t.profile.anyTimeline}</option>
+              <option value="Within 6 months">{t.enums.timeline['Within 6 months']}</option>
+              <option value="Within 1 year">{t.enums.timeline['Within 1 year']}</option>
+              <option value="1–2 years">{t.enums.timeline['1–2 years']}</option>
+            </select>
+          </div>
+
           <div className="flex items-end">
             <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer py-2">
               <input
@@ -390,6 +487,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
               />
               {t.profile.verifiedOnlyLabel}
             </label>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="block text-xs font-semibold text-[#6B615A] mb-1.5">
+              {t.profile.preferredDietsLabel}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {(['Vegetarian', 'Eggetarian', 'Non-Vegetarian', 'Vegan', 'Jain'] as DietType[]).map(
+                (d) => {
+                  const active = preferredDiets.includes(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() =>
+                        setPreferredDiets((prev) =>
+                          prev.includes(d) ? prev.filter((item) => item !== d) : [...prev, d]
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition ${
+                        active
+                          ? 'bg-[#8B2635] text-white border-[#8B2635]'
+                          : 'border-[#DFD6C7] text-[#1F1A17] hover:bg-[#FAF7F2]'
+                      }`}
+                    >
+                      {t.enums.diet[d]}
+                    </button>
+                  );
+                }
+              )}
+            </div>
           </div>
         </div>
 
@@ -429,6 +557,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ account, onUpdateAccou
             },
           }}
           isMatchedContext={false}
+          includeSaathFooter={account.membership === 'Free'}
           onClose={() => setShowBiodataModal(false)}
         />
       )}

@@ -110,6 +110,7 @@ enum VerificationStatus {
 
 enum MembershipTier {
   FREE
+  SAATH_STARTER
   SAATH_PLUS
   SAATH_CONCIERGE
 }
@@ -424,8 +425,12 @@ model Subscription {
   id                 String         @id @default(cuid())
   userId             String         @unique
   tier               MembershipTier @default(FREE)
+  billingCycle       String         @default("MONTHLY")
   dailyIntroLimit    Int            @default(6)
-  priorityNotesLimit Int            @default(2)
+  priorityNotesLimit Int            @default(1)
+  razorpayOrderId    String?
+  razorpayPaymentId  String?
+  conciergeNote      String?
   renewsAt           DateTime?
   canceledAt         DateTime?
   createdAt          DateTime       @default(now())

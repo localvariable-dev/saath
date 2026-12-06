@@ -87,7 +87,7 @@ export async function interestsRoutes(app: FastifyInstance) {
         userId,
         sub?.dailyIntroLimit ?? 6,
         isPriority,
-        sub?.priorityNotesLimit ?? 2
+        sub?.priorityNotesLimit ?? 1
       );
       if (!quota.ok) {
         return reply.code(429).send({

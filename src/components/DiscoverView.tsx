@@ -5,7 +5,10 @@ import {
   Briefcase,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  Clock,
   Flag,
   GraduationCap,
   Heart,
@@ -17,37 +20,62 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { DietType, Profile } from '../types';
+import { DietType, MembershipTierName, Profile } from '../types';
 import { useLocale } from '../i18n/LocaleContext';
 import { getSuggestedQuestions } from '../utils/matching';
+
+function getTimeUntilMidnight(): string {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setHours(24, 0, 0, 0);
+  const diff = Math.max(0, tomorrow.getTime() - now.getTime());
+  const h = Math.floor(diff / 3_600_000);
+  const m = Math.floor((diff % 3_600_000) / 60_000);
+  const s = Math.floor((diff % 60_000) / 1000);
+  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+}
 
 interface DiscoverViewProps {
   profiles: Profile[];
   viewerProfile: Profile;
+  membership: MembershipTierName;
   dailyRemaining: number;
   priorityRemaining: number;
   shortlistedIds: string[];
   onToggleShortlist: (profileId: string) => void;
   onSendInterest: (profile: Profile, anchoredTarget: string, note: string, isPriority: boolean) => void;
   onReportProfile: (profile: Profile, reason: string) => void;
+  onPassProfile?: (profileId: string) => void;
+  onUndoPassProfile?: (profileId: string) => void;
+  onGoToShortlist?: () => void;
+  onOpenMembership?: () => void;
 }
 
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   profiles,
   viewerProfile,
+  membership,
   dailyRemaining,
   priorityRemaining,
   shortlistedIds,
   onToggleShortlist,
   onSendInterest,
   onReportProfile,
+  onPassProfile,
+  onUndoPassProfile,
+  onGoToShortlist,
+  onOpenMembership,
 }) => {
   const { locale, t } = useLocale();
+  const isPaid = membership !== 'Free';
 
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [sentIds, setSentIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [showFullDetails, setShowFullDetails] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [resetCountdown, setResetCountdown] = useState(getTimeUntilMidnight);
 
   const [cityFilter, setCityFilter] = useState('All');
   const [subCommunityFilter, setSubCommunityFilter] = useState('All');
@@ -103,14 +131,24 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
   useEffect(() => {
     setShowFullDetails(false);
+    setPhotoIndex(0);
   }, [activeProfile?.id]);
+
+  useEffect(() => {
+    if (activeProfile && dailyRemaining > 0) return;
+    const timer = setInterval(() => setResetCountdown(getTimeUntilMidnight()), 1000);
+    return () => clearInterval(timer);
+  }, [activeProfile, dailyRemaining]);
 
   const handlePass = (id: string) => {
     setPassedIds((prev) => [...prev, id]);
+    onPassProfile?.(id);
   };
 
   const handleUndoPass = () => {
+    const lastId = passedIds[passedIds.length - 1];
     setPassedIds((prev) => prev.slice(0, -1));
+    if (lastId) onUndoPassProfile?.(lastId);
   };
 
   const openInterestModal = (profile: Profile, anchoredTarget: string) => {
@@ -191,39 +229,63 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-              {t.discover.subCommunityLabel}
+            <label className="flex items-center justify-between text-xs font-semibold text-[#6B615A] mb-1">
+              <span>{t.discover.subCommunityLabel}</span>
+              {!isPaid && <Lock className="w-3 h-3 text-[#8B2635]" />}
             </label>
             <select
-              value={subCommunityFilter}
-              onChange={(e) => setSubCommunityFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm bg-white"
+              value={isPaid ? subCommunityFilter : 'All'}
+              onChange={(e) => {
+                if (!isPaid) {
+                  onOpenMembership?.();
+                  return;
+                }
+                setSubCommunityFilter(e.target.value);
+              }}
+              className={`w-full px-3 py-2 rounded-xl border text-sm bg-white ${
+                isPaid ? 'border-[#DFD6C7]' : 'border-[#EAE2D6] text-[#6B615A]'
+              }`}
             >
-              <option value="All">{t.discover.allSubCommunities}</option>
-              {subCommunityOptions.map((sc) => (
-                <option key={sc} value={sc}>
-                  {sc}
-                </option>
-              ))}
+              <option value="All">
+                {isPaid ? t.discover.allSubCommunities : `${t.discover.allSubCommunities} (${t.discover.lockedFilterHint})`}
+              </option>
+              {isPaid &&
+                subCommunityOptions.map((sc) => (
+                  <option key={sc} value={sc}>
+                    {sc}
+                  </option>
+                ))}
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-              {t.discover.dietLabel}
+            <label className="flex items-center justify-between text-xs font-semibold text-[#6B615A] mb-1">
+              <span>{t.discover.dietLabel}</span>
+              {!isPaid && <Lock className="w-3 h-3 text-[#8B2635]" />}
             </label>
             <select
-              value={dietFilter}
-              onChange={(e) => setDietFilter(e.target.value as 'All' | DietType)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm bg-white"
+              value={isPaid ? dietFilter : 'All'}
+              onChange={(e) => {
+                if (!isPaid) {
+                  onOpenMembership?.();
+                  return;
+                }
+                setDietFilter(e.target.value as 'All' | DietType);
+              }}
+              className={`w-full px-3 py-2 rounded-xl border text-sm bg-white ${
+                isPaid ? 'border-[#DFD6C7]' : 'border-[#EAE2D6] text-[#6B615A]'
+              }`}
             >
-              <option value="All">{t.discover.anyDiet}</option>
-              {(['Vegetarian', 'Eggetarian', 'Non-Vegetarian', 'Vegan', 'Jain'] as DietType[]).map(
-                (d) => (
-                  <option key={d} value={d}>
-                    {t.enums.diet[d]}
-                  </option>
-                )
-              )}
+              <option value="All">
+                {isPaid ? t.discover.anyDiet : `${t.discover.anyDiet} (${t.discover.lockedFilterHint})`}
+              </option>
+              {isPaid &&
+                (['Vegetarian', 'Eggetarian', 'Non-Vegetarian', 'Vegan', 'Jain'] as DietType[]).map(
+                  (d) => (
+                    <option key={d} value={d}>
+                      {t.enums.diet[d]}
+                    </option>
+                  )
+                )}
             </select>
           </div>
           <div className="flex items-end">
@@ -237,22 +299,62 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               {t.discover.verifiedOnlyLabel}
             </label>
           </div>
+          {!isPaid && onOpenMembership && (
+            <div className="sm:col-span-2 lg:col-span-4 pt-2 border-t border-[#F4EFE6] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#6B615A] flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#8B2635]" />
+                {t.discover.unlockFiltersCta}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenMembership}
+                className="font-semibold text-[#8B2635] hover:underline cursor-pointer"
+              >
+                {t.interests.unlockInsightsBtn} →
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {!activeProfile ? (
-        <div className="bg-white rounded-3xl border border-[#EAE2D6] p-10 text-center space-y-4">
+      {!activeProfile || dailyRemaining <= 0 ? (
+        <div className="bg-white rounded-3xl border border-[#EAE2D6] p-8 sm:p-10 text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-[#F4EFE6] text-[#8B2635] flex items-center justify-center mx-auto">
             <Sparkles className="w-6 h-6" />
           </div>
           <h2 className="font-display text-3xl font-semibold">{t.discover.emptyTitle}</h2>
           <p className="text-sm text-[#6B615A] max-w-md mx-auto">{t.discover.emptyDesc}</p>
-          <div className="flex justify-center gap-3 pt-2">
-            {passedIds.length > 0 && (
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FAF7F2] border border-[#EAE2D6] text-xs font-semibold text-[#8B2635]">
+            <Clock className="w-3.5 h-3.5" />
+            <span>
+              {t.discover.resetCountdownLabel}: <strong className="tabular-nums">{resetCountdown}</strong>
+            </span>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            {dailyRemaining <= 0 && !isPaid && onOpenMembership && (
+              <button
+                type="button"
+                onClick={onOpenMembership}
+                className="px-5 py-2.5 rounded-xl bg-[#8B2635] text-white text-sm font-semibold cursor-pointer"
+              >
+                {t.discover.dailyLimitReachedCta}
+              </button>
+            )}
+            {shortlistedIds.length > 0 && onGoToShortlist && (
+              <button
+                type="button"
+                onClick={onGoToShortlist}
+                className="px-5 py-2.5 rounded-xl bg-[#8B2635] text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Bookmark className="w-4 h-4" />
+                {t.discover.viewShortlisted} ({shortlistedIds.length})
+              </button>
+            )}
+            {passedIds.length > 0 && dailyRemaining > 0 && (
               <button
                 type="button"
                 onClick={() => setPassedIds([])}
-                className="px-5 py-2.5 rounded-xl bg-[#8B2635] text-white text-sm font-semibold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#1F1A17] text-white text-sm font-semibold cursor-pointer"
               >
                 {t.discover.revisitPassed}
               </button>
@@ -272,7 +374,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-[#EAE2D6] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-[#EAE2D6] shadow-xs overflow-hidden pb-16 md:pb-0">
           <div className="p-6 sm:p-8 border-b border-[#F4EFE6] flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
@@ -353,99 +455,133 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </div>
 
           <div className="p-4 sm:p-8 space-y-5">
-            {/* Primary Photo + First Prompt (clean mobile-first view) */}
-            <div className="grid md:grid-cols-2 gap-5">
-              {activeProfile.photos.slice(0, showFullDetails ? undefined : 1).map((photo, index) => {
-                const isBlurred = activeProfile.privacyMode === 'Blurred Until Interest';
-                return (
-                  <div
-                    key={photo.id}
-                    className="group relative rounded-2xl overflow-hidden border border-[#EAE2D6] bg-[#FAF7F2]"
-                  >
-                    <div className="aspect-[4/4.2] relative overflow-hidden">
-                      <img
-                        src={photo.url}
-                        alt={photo.caption}
-                        className={`w-full h-full object-cover transition duration-500 ${
-                          isBlurred ? 'blur-lg scale-105' : 'group-hover:scale-[1.02]'
-                        }`}
-                      />
-                      {isBlurred && (
-                        <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center text-white p-4 text-center">
-                          <Lock className="w-6 h-6 mb-2" />
-                          <span className="text-xs font-semibold">
-                            {t.discover.photosUnlockNote}
+            {/* Interactive Swipeable Photo Carousel + Primary Prompt */}
+            {(() => {
+              const photos = activeProfile.photos;
+              const safeIndex = Math.min(photoIndex, Math.max(0, photos.length - 1));
+              const currentPhoto = photos[safeIndex];
+              const activePrompt = activeProfile.prompts[safeIndex] ?? activeProfile.prompts[0];
+              const isBlurred = activeProfile.privacyMode === 'Blurred Until Interest';
+
+              return (
+                <div className="grid md:grid-cols-2 gap-5 items-stretch">
+                  {currentPhoto && (
+                    <div className="group relative rounded-2xl overflow-hidden border border-[#EAE2D6] bg-[#FAF7F2]">
+                      <div
+                        className="aspect-[4/4.3] relative overflow-hidden select-none"
+                        onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
+                        onTouchEnd={(e) => {
+                          if (touchStartX === null || photos.length <= 1) return;
+                          const dx = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+                          if (dx < -40) setPhotoIndex((i) => (i + 1) % photos.length);
+                          if (dx > 40) setPhotoIndex((i) => (i - 1 + photos.length) % photos.length);
+                          setTouchStartX(null);
+                        }}
+                      >
+                        <img
+                          src={currentPhoto.url}
+                          alt={currentPhoto.caption}
+                          className={`w-full h-full object-cover transition duration-500 ${
+                            isBlurred ? 'blur-lg scale-105' : ''
+                          }`}
+                        />
+                        {isBlurred && (
+                          <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center text-white p-4 text-center">
+                            <Lock className="w-6 h-6 mb-2" />
+                            <span className="text-xs font-semibold">
+                              {t.discover.photosUnlockNote}
+                            </span>
+                          </div>
+                        )}
+
+                        {photos.length > 1 && (
+                          <>
+                            <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
+                              <div className="flex gap-1.5 bg-black/35 px-2.5 py-1.5 rounded-full backdrop-blur-xs pointer-events-auto">
+                                {photos.map((ph, idx) => (
+                                  <button
+                                    key={ph.id}
+                                    type="button"
+                                    onClick={() => setPhotoIndex(idx)}
+                                    aria-label={`Photo ${idx + 1}`}
+                                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                      idx === safeIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/50'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full bg-black/45 text-white text-[10px] font-semibold backdrop-blur-xs">
+                                {safeIndex + 1} / {photos.length}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPhotoIndex((i) => (i - 1 + photos.length) % photos.length)
+                              }
+                              aria-label="Previous photo"
+                              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPhotoIndex((i) => (i + 1) % photos.length)}
+                              aria-label="Next photo"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center cursor-pointer"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 flex items-end justify-between gap-2">
+                          <span className="text-xs font-medium text-white line-clamp-2">
+                            {currentPhoto.caption}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openInterestModal(
+                                activeProfile,
+                                `${t.discover.photoPrefix} "${currentPhoto.caption}"`
+                              )
+                            }
+                            className="shrink-0 px-3 py-1.5 rounded-full bg-white text-[#8B2635] hover:bg-[#FAF7F2] text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
+                          >
+                            <Heart className="w-3.5 h-3.5 fill-[#8B2635]" /> {t.discover.respondPhoto}
+                          </button>
                         </div>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 flex items-end justify-between gap-2">
-                        <span className="text-xs font-medium text-white">{photo.caption}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openInterestModal(
-                              activeProfile,
-                              `${t.discover.photoPrefix} "${photo.caption}"`
-                            )
-                          }
-                          className="shrink-0 px-3 py-1.5 rounded-full bg-white text-[#8B2635] hover:bg-[#FAF7F2] text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                        >
-                          <Heart className="w-3.5 h-3.5 fill-[#8B2635]" /> {t.discover.respondPhoto}
-                        </button>
                       </div>
                     </div>
+                  )}
 
-                    {activeProfile.prompts[index] && (
-                      <div className="p-4 sm:p-5 bg-white border-t border-[#EAE2D6]">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
-                          {t.enums.promptCategory[activeProfile.prompts[index].category]} •{' '}
-                          {activeProfile.prompts[index].question}
-                        </div>
-                        <p className="text-sm text-[#1F1A17] leading-relaxed mb-3">
-                          “{activeProfile.prompts[index].answer}”
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openInterestModal(
-                              activeProfile,
-                              `${t.discover.promptPrefix} "${activeProfile.prompts[index].question}"`
-                            )
-                          }
-                          className="text-xs font-semibold text-[#8B2635] hover:underline flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Heart className="w-3.5 h-3.5" /> {t.discover.replyPromptFull}
-                        </button>
+                  {activePrompt && (
+                    <div className="p-5 rounded-2xl border border-[#EAE2D6] bg-[#FAF7F2] flex flex-col justify-center">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
+                        {t.enums.promptCategory[activePrompt.category]} • {activePrompt.question}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {!showFullDetails && activeProfile.prompts[0] && activeProfile.photos.length === 1 && (
-                <div className="p-5 rounded-2xl border border-[#EAE2D6] bg-[#FAF7F2] flex flex-col justify-center">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
-                    {t.enums.promptCategory[activeProfile.prompts[0].category]} •{' '}
-                    {activeProfile.prompts[0].question}
-                  </div>
-                  <p className="text-base text-[#1F1A17] leading-relaxed mb-4">
-                    “{activeProfile.prompts[0].answer}”
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openInterestModal(
-                        activeProfile,
-                        `${t.discover.promptPrefix} "${activeProfile.prompts[0].question}"`
-                      )
-                    }
-                    className="text-xs font-semibold text-[#8B2635] hover:underline flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Heart className="w-3.5 h-3.5" /> {t.discover.replyPromptFull}
-                  </button>
+                      <p className="text-base text-[#1F1A17] leading-relaxed mb-4">
+                        “{activePrompt.answer}”
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openInterestModal(
+                            activeProfile,
+                            `${t.discover.promptPrefix} "${activePrompt.question}"`
+                          )
+                        }
+                        className="text-xs font-semibold text-[#8B2635] hover:underline flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Heart className="w-3.5 h-3.5" /> {t.discover.replyPromptFull}
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
 
             {/* Progressive Disclosure Toggle */}
             <button
@@ -608,13 +744,30 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             )}
           </div>
 
-          <div className="px-6 py-4 bg-[#FAF7F2] border-t border-[#EAE2D6] flex items-center justify-between gap-4">
+          {/* Sticky thumb-friendly action bar on mobile, docked footer on desktop */}
+          <div className="fixed bottom-16 inset-x-0 z-30 md:static px-3 py-2.5 sm:px-6 sm:py-4 bg-white/95 md:bg-[#FAF7F2] backdrop-blur-md border-t border-[#EAE2D6] flex items-center justify-between gap-2 sm:gap-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] md:shadow-none">
             <button
               type="button"
               onClick={() => handlePass(activeProfile.id)}
-              className="px-5 py-3 rounded-xl border border-[#DFD6C7] bg-white hover:bg-[#F4EFE6] text-sm font-semibold text-[#4A413B] flex items-center gap-2 cursor-pointer"
+              className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl border border-[#DFD6C7] bg-white hover:bg-[#F4EFE6] text-xs sm:text-sm font-semibold text-[#4A413B] flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <X className="w-4 h-4" /> {t.discover.notAFit}
+              <X className="w-4 h-4 shrink-0" />
+              <span>{t.discover.notAFit}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleShortlist(activeProfile.id)}
+              className={`md:hidden px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                shortlistedIds.includes(activeProfile.id)
+                  ? 'bg-[#8B2635]/10 border-[#8B2635] text-[#8B2635]'
+                  : 'border-[#DFD6C7] bg-white text-[#4A413B]'
+              }`}
+            >
+              <Bookmark className="w-4 h-4 shrink-0" />
+              <span>
+                {shortlistedIds.includes(activeProfile.id) ? t.discover.savedBtn : t.discover.saveBtn}
+              </span>
             </button>
 
             <button
@@ -627,9 +780,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     : `${t.discover.profilePrefix} ${activeProfile.name}`
                 )
               }
-              className="px-6 py-3 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] text-white text-sm font-semibold flex items-center gap-2 shadow-xs cursor-pointer"
+              className="flex-1 md:flex-none px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
-              <Heart className="w-4 h-4 fill-white" /> {t.discover.sendInterestBtn}
+              <Heart className="w-4 h-4 fill-white shrink-0" />
+              <span className="truncate">{t.discover.sendInterestBtn}</span>
             </button>
           </div>
         </div>
@@ -708,23 +862,37 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               />
             </div>
 
-            <label className="flex items-center justify-between p-3 rounded-xl border border-[#EAE2D6] bg-[#FAF7F2] cursor-pointer">
-              <div>
-                <div className="text-xs font-semibold text-[#1F1A17]">
-                  {t.discover.priorityNoteTitle}
+            <div className="space-y-1.5">
+              <label className="flex items-center justify-between p-3 rounded-xl border border-[#EAE2D6] bg-[#FAF7F2] cursor-pointer">
+                <div>
+                  <div className="text-xs font-semibold text-[#1F1A17]">
+                    {t.discover.priorityNoteTitle}
+                  </div>
+                  <div className="text-[11px] text-[#6B615A]">
+                    {t.discover.priorityNoteDescPrefix} ({priorityRemaining} {t.discover.leftSuffix})
+                  </div>
                 </div>
-                <div className="text-[11px] text-[#6B615A]">
-                  {t.discover.priorityNoteDescPrefix} ({priorityRemaining} {t.discover.leftSuffix})
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                disabled={priorityRemaining <= 0}
-                checked={usePriority}
-                onChange={(e) => setUsePriority(e.target.checked)}
-                className="w-4 h-4 accent-[#8B2635]"
-              />
-            </label>
+                <input
+                  type="checkbox"
+                  disabled={priorityRemaining <= 0}
+                  checked={usePriority}
+                  onChange={(e) => setUsePriority(e.target.checked)}
+                  className="w-4 h-4 accent-[#8B2635]"
+                />
+              </label>
+              {priorityRemaining <= 0 && onOpenMembership && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInterestModal(null);
+                    onOpenMembership();
+                  }}
+                  className="text-[11px] font-semibold text-[#8B2635] hover:underline cursor-pointer px-1"
+                >
+                  {t.discover.priorityExhaustedCta} →
+                </button>
+              )}
+            </div>
 
             <div className="flex justify-end gap-2.5 pt-2">
               <button

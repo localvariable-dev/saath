@@ -923,8 +923,10 @@ const CURATED_PROFILES_EN: Profile[] = [
 const INITIAL_USER_MR: UserAccount = {
   emailOrPhone: 'aditya.kulkarni@example.com',
   membership: 'Free',
+  billingCycle: 'monthly',
   dailyIntrosRemaining: 6,
-  priorityNotesRemaining: 2,
+  priorityNotesRemaining: 1,
+  shortlistedByCount: 4,
   preferences: {
     ageRange: [25, 31],
     cities: ['पुणे', 'मुंबई', 'नाशिक', 'नागपूर'],
@@ -1018,8 +1020,10 @@ const INITIAL_USER_MR: UserAccount = {
 const INITIAL_USER_EN: UserAccount = {
   emailOrPhone: 'aditya.kulkarni@example.com',
   membership: 'Free',
+  billingCycle: 'monthly',
   dailyIntrosRemaining: 6,
-  priorityNotesRemaining: 2,
+  priorityNotesRemaining: 1,
+  shortlistedByCount: 4,
   preferences: {
     ageRange: [25, 31],
     cities: ['Pune', 'Mumbai', 'Nashik', 'Nagpur'],

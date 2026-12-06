@@ -18,6 +18,15 @@ describe('Saath Backend Core & API', () => {
     expect(json.paths['/api/discover']).toBeDefined();
     expect(json.paths['/api/interests']).toBeDefined();
     expect(json.paths['/api/family-card/{token}']).toBeDefined();
+    expect(json.paths['/api/membership/checkout']).toBeDefined();
+    expect(json.paths['/api/membership/webhook']).toBeDefined();
+    expect(json.paths['/api/membership/status']).toBeDefined();
+
+    const plans = await app.inject({ method: 'GET', url: '/api/membership/plans' });
+    expect(plans.statusCode).toBe(200);
+    expect(plans.json().plans.FREE.priorityNotesLimit).toBe(1);
+    expect(plans.json().plans.SAATH_STARTER.monthlyPriceInr).toBe(499);
+    expect(plans.json().plans.SAATH_PLUS.quarterlyPriceInr).toBe(2999);
     await app.close();
   });
 

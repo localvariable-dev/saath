@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Camera,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   Lock,
   ShieldCheck,
@@ -30,7 +32,7 @@ import { LanguageToggle } from './LanguageToggle';
 
 interface OnboardingFlowProps {
   initialIdentifier: string;
-  onComplete: (profile: Profile) => void;
+  onComplete: (profile: Profile, lookingFor: 'Woman' | 'Man' | 'Any') => void;
   onCancelToLogin: () => void;
 }
 
@@ -50,6 +52,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [name, setName] = useState(seedUser.name);
   const [age, setAge] = useState(seedUser.age);
   const [gender, setGender] = useState<'Man' | 'Woman' | 'Non-binary'>(seedUser.gender);
+  const [lookingFor, setLookingFor] = useState<'Woman' | 'Man' | 'Any'>(
+    seedUser.gender === 'Man' ? 'Woman' : seedUser.gender === 'Woman' ? 'Man' : 'Any'
+  );
+  const [showOptionalRoots, setShowOptionalRoots] = useState(false);
   const [height, setHeight] = useState(seedUser.height);
   const [city, setCity] = useState(seedUser.city);
   const [hometown, setHometown] = useState(seedUser.hometown);
@@ -214,14 +220,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <h2 className="font-display text-3xl font-semibold mb-1">{t.onboarding.step0Title}</h2>
                 <p className="text-sm text-[#6B615A]">{t.onboarding.step0Desc}</p>
               </div>
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 {(['Self', 'Parent / Guardian', 'Sibling', 'Close Friend'] as ManagedBy[]).map(
                   (opt) => (
                     <button
                       key={opt}
                       type="button"
                       onClick={() => setManagedBy(opt)}
-                      className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         managedBy === opt
                           ? 'border-[#8B2635] bg-[#8B2635]/5 ring-1 ring-[#8B2635]'
                           : 'border-[#DFD6C7] hover:bg-[#FAF7F2]'
@@ -230,7 +236,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       <div className="font-semibold text-sm text-[#1F1A17]">
                         {t.enums.managedBy[opt]}
                       </div>
-                      <div className="text-xs text-[#6B615A] mt-0.5">
+                      <div className="text-[11px] text-[#6B615A] mt-0.5">
                         {opt === 'Self' ? t.enums.managedByDesc.self : t.enums.managedByDesc.family}
                       </div>
                     </button>
@@ -238,43 +244,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 )}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B615A] mb-2">
-                  {t.onboarding.marriageTimelineLabel}
-                </label>
-                <div className="grid sm:grid-cols-2 gap-2.5">
-                  {(
-                    [
-                      'Within 6 months',
-                      'Within 1 year',
-                      '1–2 years',
-                      'Getting to know first',
-                    ] as MarriageTimeline[]
-                  ).map((tl) => (
-                    <button
-                      key={tl}
-                      type="button"
-                      onClick={() => setTimeline(tl)}
-                      className={`py-3 px-4 rounded-xl border text-sm font-medium transition cursor-pointer ${
-                        timeline === tl
-                          ? 'border-[#8B2635] bg-[#8B2635] text-white'
-                          : 'border-[#DFD6C7] text-[#1F1A17] hover:bg-[#FAF7F2]'
-                      }`}
-                    >
-                      {t.enums.timeline[tl]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="font-display text-3xl font-semibold mb-1">{t.onboarding.step1Title}</h2>
-                <p className="text-sm text-[#6B615A]">{t.onboarding.step1Desc}</p>
-              </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#6B615A] mb-1">
@@ -315,7 +284,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   </label>
                   <select
                     value={gender}
-                    onChange={(e) => setGender(e.target.value as 'Man' | 'Woman' | 'Non-binary')}
+                    onChange={(e) => {
+                      const next = e.target.value as 'Man' | 'Woman' | 'Non-binary';
+                      setGender(next);
+                      setLookingFor(next === 'Man' ? 'Woman' : next === 'Woman' ? 'Man' : 'Any');
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
                   >
                     <option value="Man">{t.enums.gender.Man}</option>
@@ -325,73 +298,25 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                    {t.onboarding.lookingForLabel}
+                  </label>
+                  <select
+                    value={lookingFor}
+                    onChange={(e) => setLookingFor(e.target.value as 'Woman' | 'Man' | 'Any')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
+                  >
+                    <option value="Woman">{t.onboarding.lookingForOptions.Woman}</option>
+                    <option value="Man">{t.onboarding.lookingForOptions.Man}</option>
+                    <option value="Any">{t.onboarding.lookingForOptions.Any}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
                     {t.onboarding.currentCity}
                   </label>
                   <input
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.nativePlace}
-                  </label>
-                  <input
-                    value={nativePlace}
-                    onChange={(e) => {
-                      setNativePlace(e.target.value);
-                      setHometown(e.target.value);
-                    }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.mamakul}
-                  </label>
-                  <input
-                    value={mamakul}
-                    onChange={(e) => setMamakul(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.faith} &amp; {t.onboarding.community}
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      value={faith}
-                      onChange={(e) => setFaith(e.target.value)}
-                      placeholder={t.onboarding.faith}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                    />
-                    <input
-                      value={community}
-                      onChange={(e) => setCommunity(e.target.value)}
-                      placeholder={t.onboarding.community}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.subCommunity}
-                  </label>
-                  <input
-                    value={subCommunity}
-                    onChange={(e) => setSubCommunity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.motherTongue}
-                  </label>
-                  <input
-                    value={motherTongue}
-                    onChange={(e) => setMotherTongue(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
                   />
                 </div>
@@ -425,73 +350,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.annualIncome}
-                  </label>
-                  <input
-                    value={annualIncomeRange}
-                    onChange={(e) => setAnnualIncomeRange(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.manglikLabel}
-                  </label>
-                  <select
-                    value={manglik}
-                    onChange={(e) => setManglik(e.target.value as ManglikStatus)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-                  >
-                    {(['No', 'Anshik', 'Yes', 'Do not believe'] as ManglikStatus[]).map((m) => (
-                      <option key={m} value={m}>
-                        {t.enums.manglik[m]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="sm:col-span-2 grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.onboarding.gotra}
-                    </label>
-                    <input
-                      value={gotra}
-                      onChange={(e) => setGotra(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.profile.rashiLabel}
-                    </label>
-                    <input
-                      value={rashi}
-                      onChange={(e) => setRashi(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.profile.nakshatraLabel}
-                    </label>
-                    <input
-                      value={nakshatra}
-                      onChange={(e) => setNakshatra(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-display text-3xl font-semibold mb-1">{t.onboarding.step2Title}</h2>
-                <p className="text-sm text-[#6B615A]">{t.onboarding.step2Desc}</p>
               </div>
 
               <div>
@@ -505,7 +363,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                         key={d}
                         type="button"
                         onClick={() => setDiet(d)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium border transition cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
                           diet === d
                             ? 'bg-[#8B2635] text-white border-[#8B2635]'
                             : 'border-[#DFD6C7] text-[#1F1A17] hover:bg-[#FAF7F2]'
@@ -518,108 +376,38 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.habitsLabel}
-                  </label>
-                  <input
-                    value={habits}
-                    onChange={(e) => setHabits(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                    {t.onboarding.relocationLabel}
-                  </label>
-                  <select
-                    value={relocation}
-                    onChange={(e) =>
-                      setRelocation(
-                        e.target.value as 'Open to relocate' | 'Prefer same city' | 'Flexible globally'
-                      )
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-                  >
-                    <option value="Open to relocate">{t.enums.relocation['Open to relocate']}</option>
-                    <option value="Prefer same city">{t.enums.relocation['Prefer same city']}</option>
-                    <option value="Flexible globally">{t.enums.relocation['Flexible globally']}</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Optional Family Background */}
-              <div className="p-4 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE2D6] space-y-3">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#6B615A]">
-                  {t.onboarding.familyBgTitle}
-                </div>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.onboarding.fatherOcc}
-                    </label>
-                    <input
-                      value={fatherOccupation}
-                      onChange={(e) => setFatherOccupation(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.onboarding.motherOcc}
-                    </label>
-                    <input
-                      value={motherOccupation}
-                      onChange={(e) => setMotherOccupation(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.onboarding.siblingsLabel}
-                    </label>
-                    <input
-                      value={siblings}
-                      onChange={(e) => setSiblings(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#6B615A] mb-1">
-                      {t.onboarding.familyValuesLabel}
-                    </label>
-                    <select
-                      value={familyValues}
-                      onChange={(e) => setFamilyValues(e.target.value as FamilyValuesType)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B615A] mb-2">
+                  {t.onboarding.marriageTimelineLabel}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      'Within 6 months',
+                      'Within 1 year',
+                      '1–2 years',
+                      'Getting to know first',
+                    ] as MarriageTimeline[]
+                  ).map((tl) => (
+                    <button
+                      key={tl}
+                      type="button"
+                      onClick={() => setTimeline(tl)}
+                      className={`py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-medium transition cursor-pointer ${
+                        timeline === tl
+                          ? 'border-[#8B2635] bg-[#8B2635] text-white'
+                          : 'border-[#DFD6C7] text-[#1F1A17] hover:bg-[#FAF7F2]'
+                      }`}
                     >
-                      {(['Traditional', 'Moderate', 'Progressive'] as FamilyValuesType[]).map((fv) => (
-                        <option key={fv} value={fv}>
-                          {t.enums.familyValues[fv]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      {t.enums.timeline[tl]}
+                    </button>
+                  ))}
                 </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE2D6]">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> {t.onboarding.matchNoteTitle}
-                </div>
-                <p className="text-xs text-[#6B615A] mb-2.5">{t.onboarding.matchNoteDesc}</p>
-                <textarea
-                  rows={3}
-                  value={matchNote}
-                  onChange={(e) => setMatchNote(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                />
               </div>
             </div>
           )}
 
-          {step === 3 && (
+          {step === 1 && (
             <div className="space-y-5">
               <div>
                 <h2 className="font-display text-3xl font-semibold mb-1">{t.onboarding.step3Title}</h2>
@@ -678,10 +466,23 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   </div>
                 );
               })}
+
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE2D6]">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> {t.onboarding.matchNoteTitle}
+                </div>
+                <p className="text-xs text-[#6B615A] mb-2.5">{t.onboarding.matchNoteDesc}</p>
+                <textarea
+                  rows={2}
+                  value={matchNote}
+                  onChange={(e) => setMatchNote(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                />
+              </div>
             </div>
           )}
 
-          {step === 4 && (
+          {step === 2 && (
             <div className="space-y-6">
               <div>
                 <h2 className="font-display text-3xl font-semibold mb-1">{t.onboarding.step4Title}</h2>
@@ -836,10 +637,181 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   ))}
                 </div>
               </div>
+              {/* Optional Marathi Roots, Kundali & Family Background Drawer */}
+              <div className="rounded-2xl border border-[#EAE2D6] bg-[#FAF7F2] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowOptionalRoots((v) => !v)}
+                  className="w-full px-4 py-3 text-left flex items-center justify-between gap-2 text-xs font-semibold text-[#1F1A17] cursor-pointer"
+                >
+                  <span>{t.onboarding.optionalRootsToggle}</span>
+                  {showOptionalRoots ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  )}
+                </button>
+                {showOptionalRoots && (
+                  <div className="px-4 pb-4 pt-2 border-t border-[#EAE2D6] grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.nativePlace}
+                      </label>
+                      <input
+                        value={nativePlace}
+                        onChange={(e) => {
+                          setNativePlace(e.target.value);
+                          setHometown(e.target.value);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.mamakul}
+                      </label>
+                      <input
+                        value={mamakul}
+                        onChange={(e) => setMamakul(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.subCommunity}
+                      </label>
+                      <input
+                        value={subCommunity}
+                        onChange={(e) => setSubCommunity(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.manglikLabel}
+                      </label>
+                      <select
+                        value={manglik}
+                        onChange={(e) => setManglik(e.target.value as ManglikStatus)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      >
+                        {(['No', 'Anshik', 'Yes', 'Do not believe'] as ManglikStatus[]).map((m) => (
+                          <option key={m} value={m}>
+                            {t.enums.manglik[m]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.gotra}
+                      </label>
+                      <input
+                        value={gotra}
+                        onChange={(e) => setGotra(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.profile.rashiLabel} / {t.profile.nakshatraLabel}
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          value={rashi}
+                          onChange={(e) => setRashi(e.target.value)}
+                          placeholder={t.profile.rashiLabel}
+                          className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                        />
+                        <input
+                          value={nakshatra}
+                          onChange={(e) => setNakshatra(e.target.value)}
+                          placeholder={t.profile.nakshatraLabel}
+                          className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.fatherOcc}
+                      </label>
+                      <input
+                        value={fatherOccupation}
+                        onChange={(e) => setFatherOccupation(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.motherOcc}
+                      </label>
+                      <input
+                        value={motherOccupation}
+                        onChange={(e) => setMotherOccupation(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.siblingsLabel}
+                      </label>
+                      <input
+                        value={siblings}
+                        onChange={(e) => setSiblings(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.familyValuesLabel}
+                      </label>
+                      <select
+                        value={familyValues}
+                        onChange={(e) => setFamilyValues(e.target.value as FamilyValuesType)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      >
+                        {(['Traditional', 'Moderate', 'Progressive'] as FamilyValuesType[]).map((fv) => (
+                          <option key={fv} value={fv}>
+                            {t.enums.familyValues[fv]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.annualIncome}
+                      </label>
+                      <input
+                        value={annualIncomeRange}
+                        onChange={(e) => setAnnualIncomeRange(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#6B615A] mb-1">
+                        {t.onboarding.relocationLabel}
+                      </label>
+                      <select
+                        value={relocation}
+                        onChange={(e) =>
+                          setRelocation(
+                            e.target.value as 'Open to relocate' | 'Prefer same city' | 'Flexible globally'
+                          )
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
+                      >
+                        <option value="Open to relocate">{t.enums.relocation['Open to relocate']}</option>
+                        <option value="Prefer same city">{t.enums.relocation['Prefer same city']}</option>
+                        <option value="Flexible globally">{t.enums.relocation['Flexible globally']}</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
-          {step === 5 && (
+          {step === 3 && (
             <div className="space-y-5">
               <div className="flex items-center gap-2 text-[#8B2635] text-xs font-semibold uppercase tracking-wider">
                 <Eye className="w-4 h-4" /> {t.onboarding.step5Kicker}
@@ -936,7 +908,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             ) : (
               <button
                 type="button"
-                onClick={() => onComplete(buildProfile())}
+                onClick={() => onComplete(buildProfile(), lookingFor)}
                 className="px-6 py-2.5 rounded-xl bg-[#2E6F40] hover:bg-[#235732] text-white text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
               >
                 {t.onboarding.publishBtn} <CheckCircle2 className="w-4 h-4" />

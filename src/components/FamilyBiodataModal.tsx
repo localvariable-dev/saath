@@ -1,6 +1,6 @@
 /** Reusable Marathi-friendly Family Biodata Card modal respecting PrivacyMode. */
 import React, { useState } from 'react';
-import { Check, Copy, Lock, ShieldCheck, X } from 'lucide-react';
+import { Check, Copy, Lock, MessageCircle, ShieldCheck, X } from 'lucide-react';
 import { Profile } from '../types';
 import { useLocale } from '../i18n/LocaleContext';
 
@@ -8,12 +8,15 @@ interface FamilyBiodataModalProps {
   profile: Profile;
   /** When true (e.g. already matched in Chat), blurred-until-interest photos are unlocked. */
   isMatchedContext?: boolean;
+  /** Free tier includes subtle Saath attribution footer; paid plans share clean biodata. */
+  includeSaathFooter?: boolean;
   onClose: () => void;
 }
 
 export const FamilyBiodataModal: React.FC<FamilyBiodataModalProps> = ({
   profile,
   isMatchedContext = false,
+  includeSaathFooter = true,
   onClose,
 }) => {
   const { t } = useLocale();
@@ -27,37 +30,47 @@ export const FamilyBiodataModal: React.FC<FamilyBiodataModalProps> = ({
     .filter(Boolean)
     .join(' • ');
 
-  const handleCopy = () => {
-    const lines = [
-      `${t.biodata.title} — ${profile.name} (${profile.age}, ${profile.height})`,
-      `${t.biodata.education}: ${profile.education}`,
-      `${t.biodata.profession}: ${profile.profession}, ${profile.company}`,
-      profile.annualIncomeRange ? `${t.biodata.income}: ${profile.annualIncomeRange}` : '',
-      `${t.biodata.currentCity}: ${profile.city}`,
-      profile.nativePlace ? `${t.biodata.nativePlace}: ${profile.nativePlace}` : '',
-      profile.mamakul ? `${t.biodata.mamakul}: ${profile.mamakul}` : '',
-      `${t.biodata.roots}: ${profile.faith} • ${profile.subCommunity || profile.community}`,
-      horoscopeParts ? `${t.biodata.horoscope}: ${horoscopeParts}` : '',
-      profile.manglik ? `${t.biodata.manglik}: ${t.enums.manglik[profile.manglik]}` : '',
-      `${t.biodata.diet}: ${t.enums.diet[profile.diet]}`,
+  const buildBiodataText = () =>
+    [
+      `*${t.biodata.title} — ${profile.name} (${profile.age}, ${profile.height})*`,
+      `• *${t.biodata.education}:* ${profile.education}`,
+      `• *${t.biodata.profession}:* ${profile.profession}, ${profile.company}`,
+      profile.annualIncomeRange ? `• *${t.biodata.income}:* ${profile.annualIncomeRange}` : '',
+      `• *${t.biodata.currentCity}:* ${profile.city}`,
+      profile.nativePlace ? `• *${t.biodata.nativePlace}:* ${profile.nativePlace}` : '',
+      profile.mamakul ? `• *${t.biodata.mamakul}:* ${profile.mamakul}` : '',
+      `• *${t.biodata.roots}:* ${profile.faith} • ${profile.subCommunity || profile.community}`,
+      horoscopeParts ? `• *${t.biodata.horoscope}:* ${horoscopeParts}` : '',
+      profile.manglik ? `• *${t.biodata.manglik}:* ${t.enums.manglik[profile.manglik]}` : '',
+      `• *${t.biodata.diet}:* ${t.enums.diet[profile.diet]}`,
       profile.familyBackground?.fatherOccupation
-        ? `${t.biodata.father}: ${profile.familyBackground.fatherOccupation}`
+        ? `• *${t.biodata.father}:* ${profile.familyBackground.fatherOccupation}`
         : '',
       profile.familyBackground?.motherOccupation
-        ? `${t.biodata.mother}: ${profile.familyBackground.motherOccupation}`
+        ? `• *${t.biodata.mother}:* ${profile.familyBackground.motherOccupation}`
         : '',
       profile.familyBackground?.siblings
-        ? `${t.biodata.siblings}: ${profile.familyBackground.siblings}`
+        ? `• *${t.biodata.siblings}:* ${profile.familyBackground.siblings}`
         : '',
+      ...(includeSaathFooter ? ['', `_${t.biodata.whatsappFooter}_`] : []),
     ]
-      .filter(Boolean)
+      .filter((line) => line !== undefined)
+      .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
       .join('\n');
 
+  const handleCopy = () => {
+    const text = buildBiodataText().replace(/\*/g, '').replace(/_/g, '');
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(lines).catch(() => {});
+      navigator.clipboard.writeText(text).catch(() => {});
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
+  };
+
+  const handleShareWhatsApp = () => {
+    const text = buildBiodataText();
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -193,11 +206,19 @@ export const FamilyBiodataModal: React.FC<FamilyBiodataModalProps> = ({
           )}
         </div>
 
-        <div className="flex gap-2.5">
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <button
+            type="button"
+            onClick={handleShareWhatsApp}
+            className="flex-1 py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4" />
+            {t.biodata.whatsappBtn}
+          </button>
           <button
             type="button"
             onClick={handleCopy}
-            className="flex-1 py-2.5 rounded-xl bg-[#1F1A17] hover:bg-[#342C27] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-[#1F1A17] hover:bg-[#342C27] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             {copied ? <Check className="w-4 h-4 text-[#74A57F]" /> : <Copy className="w-4 h-4" />}
             {copied ? t.biodata.copiedBtn : t.biodata.copyBtn}

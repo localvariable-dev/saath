@@ -2,42 +2,79 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Sparkles, Lock, ArrowRight, HeartHandshake, CheckCircle2 } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext';
+import { isBackendReachable, saathApi, setAuthTokens } from '../api/client';
 import { LanguageToggle } from './LanguageToggle';
 
 interface AuthScreenProps {
   onDemoLogin: () => void;
-  onStartOnboarding: (emailOrPhone: string) => void;
+  onApiLogin: () => void;
+  onStartOnboarding: (emailOrPhone: string, isApiSession?: boolean) => void;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin, onStartOnboarding }) => {
-  const { t } = useLocale();
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  onDemoLogin,
+  onApiLogin,
+  onStartOnboarding,
+}) => {
+  const { locale, t } = useLocale();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [identifier, setIdentifier] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [usingLiveApi, setUsingLiveApi] = useState(false);
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim()) {
       setError(t.auth.errEmptyIdentifier);
       return;
     }
     setError('');
-    setOtpSent(true);
+    setBusy(true);
+    try {
+      const reachable = await isBackendReachable();
+      if (reachable) {
+        await saathApi.requestOtp(identifier.trim(), locale);
+        setUsingLiveApi(true);
+      } else {
+        setUsingLiveApi(false);
+      }
+      setOtpSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.auth.errEmptyIdentifier);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (otp.trim().length < 4) {
       setError(t.auth.errInvalidOtp);
       return;
     }
     setError('');
-    if (mode === 'login') {
-      onDemoLogin();
-    } else {
-      onStartOnboarding(identifier.trim());
+    setBusy(true);
+    try {
+      if (usingLiveApi) {
+        const res = await saathApi.verifyOtp(identifier.trim(), otp.trim(), locale);
+        setAuthTokens(res.accessToken, res.refreshToken);
+        if (mode === 'login') {
+          onApiLogin();
+        } else {
+          onStartOnboarding(identifier.trim(), true);
+        }
+      } else if (mode === 'login') {
+        onDemoLogin();
+      } else {
+        onStartOnboarding(identifier.trim(), false);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.auth.errInvalidOtp);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -204,7 +241,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin, onStartOnbo
 
               <button
                 type="submit"
-                className="w-full py-3.5 px-5 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                disabled={busy}
+                className="w-full py-3.5 px-5 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {mode === 'login' ? t.auth.verifySignIn : t.auth.verifyStartOnboarding}
                 <ArrowRight className="w-4 h-4" />

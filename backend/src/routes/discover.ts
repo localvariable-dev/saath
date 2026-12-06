@@ -35,9 +35,11 @@ export async function discoverRoutes(app: FastifyInstance) {
       if (!viewer) return reply.code(404).send({ error: 'UserNotFound' });
 
       const prefs = viewer.preferences;
+      const tier = viewer.subscription?.tier ?? 'FREE';
       const dailyLimit = viewer.subscription?.dailyIntroLimit ?? 6;
-      const priorityLimit = viewer.subscription?.priorityNotesLimit ?? 2;
+      const priorityLimit = viewer.subscription?.priorityNotesLimit ?? 1;
       const quotas = await getRemainingQuotas(userId, dailyLimit, priorityLimit);
+      const hasPaidFilters = tier !== 'FREE';
 
       const [passed, sent, received, blocksA, blocksB, shortlists] = await Promise.all([
         prisma.discoverPass.findMany({ where: { ownerId: userId }, select: { targetId: true } }),
@@ -64,14 +66,21 @@ export async function discoverRoutes(app: FastifyInstance) {
       ]);
 
       const mustBeVerified = request.query.verifiedOnly ?? prefs?.verifiedOnly ?? false;
+      const viewerGender = viewer.profile?.gender;
+      const targetGender =
+        viewerGender === 'Man' ? 'Woman' : viewerGender === 'Woman' ? 'Man' : undefined;
+
       const candidates = await prisma.profile.findMany({
         where: {
           userId: { notIn: Array.from(excludedIds) },
           privacyMode: { not: 'DISCREET_NO_PUBLIC_SEARCH' },
+          ...(targetGender ? { gender: targetGender } : {}),
           age: prefs ? { gte: prefs.ageMin, lte: prefs.ageMax } : undefined,
           city: request.query.city || undefined,
-          subCommunity: request.query.subCommunity || undefined,
-          diet: request.query.diet || (prefs?.diets?.length ? { in: prefs.diets } : undefined),
+          subCommunity: hasPaidFilters ? request.query.subCommunity || undefined : undefined,
+          diet: hasPaidFilters
+            ? request.query.diet || (prefs?.diets?.length ? { in: prefs.diets } : undefined)
+            : undefined,
           ...(mustBeVerified ? { verifiedId: true, verifiedWork: true } : {}),
         },
         include: {

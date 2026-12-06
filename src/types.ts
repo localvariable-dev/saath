@@ -43,6 +43,7 @@ export interface FamilyTake {
 
 export interface Profile {
   id: string;
+  userId?: string;
   name: string;
   age: number;
   gender: 'Woman' | 'Man' | 'Non-binary';
@@ -103,7 +104,7 @@ export interface ChatMessage {
     type: 'Coffee' | 'Video Call' | 'Family Intro';
     date: string;
     location: string;
-    status: 'proposed' | 'accepted';
+    status: 'proposed' | 'accepted' | 'declined';
   };
 }
 
@@ -131,11 +132,15 @@ export interface PartnerPreferences {
   timeline: string;
 }
 
+export type MembershipTierName = 'Free' | 'Saath Starter' | 'Saath Plus' | 'Saath Concierge';
+
 export interface UserAccount {
   emailOrPhone: string;
   profile: Profile;
   preferences: PartnerPreferences;
-  membership: 'Free' | 'Saath Plus' | 'Saath Concierge';
+  membership: MembershipTierName;
+  billingCycle?: 'monthly' | 'quarterly';
   dailyIntrosRemaining: number;
   priorityNotesRemaining: number;
+  shortlistedByCount?: number;
 }

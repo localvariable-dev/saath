@@ -1,9 +1,11 @@
 /** Bilingual match conversations with turn-taking indicators, meeting invites, Family Biodata Card, and safety nudges. */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
+  Check,
+  CheckCheck,
   CheckCircle2,
   Flag,
   HeartHandshake,
@@ -20,11 +22,15 @@ import { FamilyBiodataModal } from './FamilyBiodataModal';
 
 interface ChatViewProps {
   conversations: Conversation[];
+  mobileShowThread?: boolean;
+  onMobileShowThreadChange?: (show: boolean) => void;
+  onSelectConversation?: (convId: string) => void;
   onSendMessage: (
     convId: string,
     text: string,
     meetingProposal?: Conversation['messages'][0]['meetingProposal']
   ) => void;
+  onRespondMeeting?: (convId: string, messageId: string, status: 'accepted' | 'declined') => void;
   onUpdateWeMet: (convId: string, status: 'met_positive' | 'met_no_spark') => void;
   onCloseConversation: (convId: string, reason: string) => void;
   onReportConversation: (conv: Conversation, reason: string) => void;
@@ -34,16 +40,26 @@ const RISKY_KEYWORDS = ['idiot', 'stupid', 'ugly', 'send money', 'upi', 'whatsap
 
 export const ChatView: React.FC<ChatViewProps> = ({
   conversations,
+  mobileShowThread: controlledMobileShowThread,
+  onMobileShowThreadChange,
+  onSelectConversation,
   onSendMessage,
+  onRespondMeeting,
   onUpdateWeMet,
   onCloseConversation,
   onReportConversation,
 }) => {
   const { t } = useLocale();
   const [selectedId, setSelectedId] = useState<string>(conversations[0]?.id ?? '');
-  const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [internalMobileShowThread, setInternalMobileShowThread] = useState(false);
+  const mobileShowThread = controlledMobileShowThread ?? internalMobileShowThread;
+  const setMobileShowThread = (show: boolean) => {
+    setInternalMobileShowThread(show);
+    onMobileShowThreadChange?.(show);
+  };
   const [showStarters, setShowStarters] = useState(false);
   const [draft, setDraft] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [nudgeWarning, setNudgeWarning] = useState<string | null>(null);
 
   const [showPlanner, setShowPlanner] = useState(false);
@@ -66,6 +82,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   }, [t]);
 
   const activeConv = conversations.find((c) => c.id === selectedId) ?? conversations[0];
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [activeConv?.id, activeConv?.messages.length, mobileShowThread]);
 
   const handleSend = (e: React.FormEvent, bypassNudge = false) => {
     e.preventDefault();
@@ -136,6 +156,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   type="button"
                   onClick={() => {
                     setSelectedId(conv.id);
+                    onSelectConversation?.(conv.id);
                     setMobileShowThread(true);
                   }}
                   className={`w-full p-3.5 sm:p-4 text-left flex items-start gap-3 transition cursor-pointer ${
@@ -274,6 +295,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
               )}
             </div>
 
+            <div
+              className={`px-3.5 sm:px-6 py-1.5 text-[11px] font-medium border-b border-[#EAE2D6] shrink-0 ${
+                activeConv.turn === 'yours' || activeConv.turn === 'new'
+                  ? 'bg-[#8B2635]/5 text-[#8B2635]'
+                  : 'bg-white text-[#6B615A]'
+              }`}
+            >
+              {activeConv.turn === 'yours' || activeConv.turn === 'new'
+                ? t.chat.turnYoursBanner
+                : t.chat.turnTheirsBanner}
+            </div>
+
             <div className="flex-1 min-h-0 p-3 sm:p-6 space-y-3.5 overflow-y-auto overflow-x-hidden bg-[#FAF7F2]/30">
               {activeConv.messages.map((msg) => {
                 if (msg.sender === 'system') {
@@ -304,22 +337,54 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       }`}
                     >
                       {msg.meetingProposal ? (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="text-xs font-bold uppercase tracking-wider opacity-90 flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5" />{' '}
                             {t.enums.meetingType[msg.meetingProposal.type]} {t.chat.proposalSuffix}
                           </div>
                           <div className="font-semibold">{msg.meetingProposal.date}</div>
                           <div className="text-xs opacity-90">{msg.meetingProposal.location}</div>
+                          {msg.meetingProposal.status === 'accepted' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2E6F40]/15 text-[#2E6F40]">
+                              <Check className="w-3 h-3" /> {t.chat.proposalAccepted}
+                            </span>
+                          )}
+                          {msg.meetingProposal.status === 'declined' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/10 text-[#6B615A]">
+                              {t.chat.proposalDeclined}
+                            </span>
+                          )}
+                          {msg.meetingProposal.status === 'proposed' && !isMe && onRespondMeeting && (
+                            <div className="flex items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => onRespondMeeting(activeConv.id, msg.id, 'accepted')}
+                                className="px-3 py-1 rounded-lg bg-[#2E6F40] text-white text-xs font-semibold cursor-pointer"
+                              >
+                                {t.chat.acceptProposal}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onRespondMeeting(activeConv.id, msg.id, 'declined')}
+                                className="px-3 py-1 rounded-lg border border-[#DFD6C7] text-[#4A413B] text-xs font-semibold cursor-pointer"
+                              >
+                                {t.chat.declineProposal}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         msg.text
                       )}
                     </div>
-                    <span className="text-[10px] text-[#8C8076] mt-1 px-1">{msg.timestamp}</span>
+                    <span className="text-[10px] text-[#8C8076] mt-1 px-1 flex items-center gap-1">
+                      {msg.timestamp}
+                      {isMe && <CheckCheck className="w-3 h-3 text-[#2E6F40]" />}
+                    </span>
                   </div>
                 );
               })}
+              <div ref={messagesEndRef} />
             </div>
 
             <div className="px-3 py-2 sm:px-5 border-t border-[#EAE2D6] bg-white shrink-0">

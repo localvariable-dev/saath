@@ -1,0 +1,294 @@
+/** Authentication, JWT access/refresh rotation, locale persistence, and family co-manager routes. */
+import crypto from 'node:crypto';
+import { FastifyInstance } from 'fastify';
+import { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { prisma } from '../db/prisma.js';
+import { notificationService } from '../services/notifications.js';
+import { checkOtpRateLimit, storeOtpCode, verifyOtpCode } from '../services/redis.js';
+import {
+  generateRandomCode,
+  getEffectiveUserId,
+  hashToken,
+  JwtPayload,
+  requireAuth,
+} from '../utils/auth.js';
+
+export async function authRoutes(app: FastifyInstance) {
+  const server = app.withTypeProvider<ZodTypeProvider>();
+
+  server.post(
+    '/api/auth/otp/request',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Request mobile SMS or email OTP',
+        body: z.object({
+          identifier: z.string().min(4),
+          locale: z.enum(['mr', 'en']).default('mr'),
+        }),
+        response: {
+          200: z.object({ ok: z.boolean(), channel: z.enum(['sms', 'email']), expiresInSeconds: z.number() }),
+          429: z.object({ error: z.string(), message: z.string() }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const { identifier, locale } = request.body;
+      const rl = await checkOtpRateLimit(identifier);
+      if (!rl.allowed) {
+        return reply.code(429).send({
+          error: 'TooManyRequests',
+          message:
+            locale === 'mr'
+              ? 'खूप वेळा OTP मागवला गेला आहे. कृपया १५ मिनिटांनी पुन्हा प्रयत्न करा.'
+              : 'Too many OTP requests. Please try again in 15 minutes.',
+        });
+      }
+
+      const code = generateRandomCode(6);
+      await storeOtpCode(identifier, code);
+      const isEmail = identifier.includes('@');
+      if (isEmail) {
+        await notificationService.sendOtpEmail(identifier, code, locale);
+      } else {
+        await notificationService.sendOtpSms(identifier, code, locale);
+      }
+
+      return reply.send({ ok: true, channel: isEmail ? 'email' : 'sms', expiresInSeconds: 600 });
+    }
+  );
+
+  server.post(
+    '/api/auth/otp/verify',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Verify OTP and issue JWT access + refresh tokens',
+        body: z.object({
+          identifier: z.string().min(4),
+          code: z.string().min(4).max(8),
+          preferredLocale: z.enum(['mr', 'en']).default('mr'),
+          actingForUserId: z.string().optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const { identifier, code, preferredLocale, actingForUserId } = request.body;
+      const valid = await verifyOtpCode(identifier, code);
+      if (!valid) {
+        return reply.code(401).send({ error: 'InvalidOtp', message: 'Invalid or expired OTP code' });
+      }
+
+      const isEmail = identifier.includes('@');
+      let user = await prisma.user.findFirst({
+        where: isEmail ? { email: identifier } : { phone: identifier },
+        include: { profile: true, subscription: true },
+      });
+
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            email: isEmail ? identifier : null,
+            phone: isEmail ? null : identifier,
+            emailVerified: isEmail,
+            phoneVerified: !isEmail,
+            preferredLocale,
+            subscription: {
+              create: { tier: 'FREE', dailyIntroLimit: 6, priorityNotesLimit: 2 },
+            },
+            preferences: {
+              create: {
+                ageMin: 24,
+                ageMax: 34,
+                cities: ['पुणे', 'मुंबई', 'नाशिक'],
+                faiths: ['हिंदू'],
+                subCommunities: [],
+                diets: ['VEGETARIAN'],
+                verifiedOnly: true,
+              },
+            },
+          },
+          include: { profile: true, subscription: true },
+        });
+      } else if (user.preferredLocale !== preferredLocale) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { preferredLocale },
+          include: { profile: true, subscription: true },
+        });
+      }
+
+      // Check co-manager permission if acting on behalf of a family member
+      let payload: JwtPayload = { sub: user.id, role: 'user' };
+      if (actingForUserId && actingForUserId !== user.id) {
+        const access = await prisma.coManagerAccess.findFirst({
+          where: { ownerId: actingForUserId, managerId: user.id },
+        });
+        if (!access) {
+          return reply.code(403).send({ error: 'Forbidden', message: 'No co-manager access granted' });
+        }
+        payload = { sub: user.id, role: 'co_manager', actingForUserId };
+      }
+
+      const accessToken = app.jwt.sign(payload);
+      const rawRefresh = crypto.randomBytes(40).toString('hex');
+      await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashToken(rawRefresh),
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+
+      return reply.send({
+        accessToken,
+        refreshToken: rawRefresh,
+        user: {
+          id: user.id,
+          email: user.email,
+          phone: user.phone,
+          preferredLocale: user.preferredLocale,
+          hasProfile: Boolean(user.profile),
+          membership: user.subscription?.tier ?? 'FREE',
+        },
+      });
+    }
+  );
+
+  server.post(
+    '/api/auth/refresh',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Rotate refresh token and issue new access token',
+        body: z.object({ refreshToken: z.string().min(10) }),
+      },
+    },
+    async (request, reply) => {
+      const { refreshToken } = request.body;
+      const tokenHash = hashToken(refreshToken);
+      const record = await prisma.refreshToken.findUnique({ where: { tokenHash } });
+      if (!record || record.revokedAt || record.expiresAt < new Date()) {
+        return reply.code(401).send({ error: 'InvalidRefreshToken' });
+      }
+
+      await prisma.refreshToken.update({
+        where: { id: record.id },
+        data: { revokedAt: new Date() },
+      });
+
+      const nextRawRefresh = crypto.randomBytes(40).toString('hex');
+      await prisma.refreshToken.create({
+        data: {
+          userId: record.userId,
+          tokenHash: hashToken(nextRawRefresh),
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+
+      const accessToken = app.jwt.sign({ sub: record.userId, role: 'user' } satisfies JwtPayload);
+      return reply.send({ accessToken, refreshToken: nextRawRefresh });
+    }
+  );
+
+  server.post(
+    '/api/auth/logout',
+    {
+      preHandler: [requireAuth],
+      schema: {
+        tags: ['Auth'],
+        summary: 'Revoke refresh token',
+        body: z.object({ refreshToken: z.string().optional() }),
+      },
+    },
+    async (request, reply) => {
+      const { refreshToken } = request.body;
+      if (refreshToken) {
+        await prisma.refreshToken.updateMany({
+          where: { tokenHash: hashToken(refreshToken) },
+          data: { revokedAt: new Date() },
+        });
+      }
+      return reply.send({ ok: true });
+    }
+  );
+
+  server.patch(
+    '/api/auth/locale',
+    {
+      preHandler: [requireAuth],
+      schema: {
+        tags: ['Auth'],
+        summary: 'Persist preferredLocale (mr | en) for user',
+        body: z.object({ preferredLocale: z.enum(['mr', 'en']) }),
+      },
+    },
+    async (request, reply) => {
+      const userId = getEffectiveUserId(request);
+      const user = await prisma.user.update({
+        where: { id: userId },
+        data: { preferredLocale: request.body.preferredLocale },
+        select: { id: true, preferredLocale: true },
+      });
+      return reply.send(user);
+    }
+  );
+
+  server.get(
+    '/api/auth/co-managers',
+    {
+      preHandler: [requireAuth],
+      schema: {
+        tags: ['Auth'],
+        summary: 'List family co-managers with account permissions',
+      },
+    },
+    async (request, reply) => {
+      const userId = getEffectiveUserId(request);
+      const list = await prisma.coManagerAccess.findMany({
+        where: { ownerId: userId },
+      });
+      return reply.send({ coManagers: list });
+    }
+  );
+
+  server.post(
+    '/api/auth/co-managers',
+    {
+      preHandler: [requireAuth],
+      schema: {
+        tags: ['Auth'],
+        summary: 'Invite a parent, sibling, or close friend as co-manager',
+        body: z.object({
+          inviteEmail: z.string().email().optional(),
+          invitePhone: z.string().min(6).optional(),
+          role: z.enum(['SELF', 'PARENT_GUARDIAN', 'SIBLING', 'CLOSE_FRIEND']),
+          canRespond: z.boolean().default(false),
+        }),
+      },
+    },
+    async (request, reply) => {
+      const userId = getEffectiveUserId(request);
+      const { inviteEmail, invitePhone, role, canRespond } = request.body;
+      if (!inviteEmail && !invitePhone) {
+        return reply.code(400).send({ error: 'Invite contact email or phone is required' });
+      }
+      const manager = await prisma.user.findFirst({
+        where: inviteEmail ? { email: inviteEmail } : { phone: invitePhone },
+      });
+      const created = await prisma.coManagerAccess.create({
+        data: {
+          ownerId: userId,
+          managerId: manager?.id ?? null,
+          inviteEmail,
+          invitePhone,
+          role,
+          canRespond,
+          acceptedAt: manager ? new Date() : null,
+        },
+      });
+      return reply.code(201).send(created);
+    }
+  );
+}

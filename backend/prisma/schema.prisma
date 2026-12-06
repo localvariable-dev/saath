@@ -1,0 +1,445 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Locale {
+  mr
+  en
+}
+
+enum ManagedBy {
+  SELF
+  PARENT_GUARDIAN
+  SIBLING
+  CLOSE_FRIEND
+}
+
+enum MarriageTimeline {
+  WITHIN_6_MONTHS
+  WITHIN_1_YEAR
+  ONE_TO_TWO_YEARS
+  GETTING_TO_KNOW_FIRST
+}
+
+enum DietType {
+  VEGETARIAN
+  EGGETARIAN
+  NON_VEGETARIAN
+  VEGAN
+  JAIN
+}
+
+enum PrivacyMode {
+  OPEN_TO_VERIFIED
+  BLURRED_UNTIL_INTEREST
+  DISCREET_NO_PUBLIC_SEARCH
+}
+
+enum ManglikStatus {
+  NO
+  YES
+  ANSHIK
+  DO_NOT_BELIEVE
+}
+
+enum FamilyValuesType {
+  TRADITIONAL
+  MODERATE
+  PROGRESSIVE
+}
+
+enum RelocationPreference {
+  OPEN_TO_RELOCATE
+  PREFER_SAME_CITY
+  FLEXIBLE_GLOBALLY
+}
+
+enum PromptCategory {
+  VALUES
+  LIFESTYLE
+  FAMILY
+  FUTURE
+}
+
+enum InterestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum ConversationTurn {
+  YOURS
+  THEIRS
+  NEW
+}
+
+enum WeMetStatus {
+  NOT_YET
+  MET_POSITIVE
+  MET_NO_SPARK
+}
+
+enum MeetingType {
+  COFFEE
+  VIDEO_CALL
+  FAMILY_INTRO
+}
+
+enum MeetingStatus {
+  PROPOSED
+  ACCEPTED
+  DECLINED
+}
+
+enum VerificationKind {
+  GOVT_ID
+  WORK_EDU
+  SELFIE
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MembershipTier {
+  FREE
+  SAATH_PLUS
+  SAATH_CONCIERGE
+}
+
+model User {
+  id                  String          @id @default(cuid())
+  email               String?         @unique
+  phone               String?         @unique
+  preferredLocale     Locale          @default(mr)
+  phoneVerified       Boolean         @default(false)
+  emailVerified       Boolean         @default(false)
+  isSuspended         Boolean         @default(false)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  profile             Profile?
+  preferences         PartnerPreferences?
+  subscription        Subscription?
+  refreshTokens       RefreshToken[]
+  coManagers          CoManagerAccess[] @relation("AccountOwner")
+  managedAccounts     CoManagerAccess[] @relation("CoManagerUser")
+  sentInterests       InterestItem[]    @relation("SentInterests")
+  receivedInterests   InterestItem[]    @relation("ReceivedInterests")
+  shortlists          Shortlist[]       @relation("ShortlistOwner")
+  shortlistedBy       Shortlist[]       @relation("ShortlistTarget")
+  passes              DiscoverPass[]    @relation("PassOwner")
+  passedBy            DiscoverPass[]    @relation("PassTarget")
+  conversationsA      Conversation[]    @relation("ParticipantA")
+  conversationsB      Conversation[]    @relation("ParticipantB")
+  sentMessages        ChatMessage[]
+  verificationReqs    VerificationRequest[]
+  reportsFiled        ReportBlock[]     @relation("Reporter")
+  reportsReceived     ReportBlock[]     @relation("ReportedUser")
+  familyCardTokens    FamilyCardToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CoManagerAccess {
+  id          String    @id @default(cuid())
+  ownerId     String
+  managerId   String?
+  inviteEmail String?
+  invitePhone String?
+  role        ManagedBy
+  canRespond  Boolean   @default(false)
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  owner   User  @relation("AccountOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  manager User? @relation("CoManagerUser", fields: [managerId], references: [id], onDelete: SetNull)
+}
+
+model Profile {
+  id                String               @id @default(cuid())
+  userId            String               @unique
+  name              String
+  nameEn            String?
+  age               Int
+  gender            String
+  height            String
+  city              String
+  cityEn            String?
+  hometown          String
+  hometownEn        String?
+  relocation        RelocationPreference @default(OPEN_TO_RELOCATE)
+  managedBy         ManagedBy            @default(SELF)
+  timeline          MarriageTimeline     @default(WITHIN_1_YEAR)
+  faith             String
+  community         String
+  subCommunity      String?
+  gotra             String?
+  rashi             String?
+  nakshatra         String?
+  manglik           ManglikStatus?
+  nativePlace       String?
+  mamakul           String?
+  familyBackground  Json?
+  annualIncomeRange String?
+  motherTongue      String               @default("मराठी")
+  education         String
+  profession        String
+  company           String
+  diet              DietType             @default(VEGETARIAN)
+  habits            String
+  verifiedId        Boolean              @default(false)
+  verifiedWork      Boolean              @default(false)
+  verifiedSelfie    Boolean              @default(false)
+  activeLabel       String               @default("आज सक्रिय")
+  lastActiveAt      DateTime             @default(now())
+  privacyMode       PrivacyMode          @default(OPEN_TO_VERIFIED)
+  matchNote         String?
+  matchNoteEn       String?
+  convoStarters     String[]
+  convoStartersEn   String[]
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos     PhotoItem[]
+  prompts    PromptItem[]
+  familyTake FamilyTake?
+}
+
+model PhotoItem {
+  id         String   @id @default(cuid())
+  profileId  String
+  objectKey  String
+  blurredKey String?
+  publicUrl  String?
+  caption    String
+  captionEn  String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model PromptTemplate {
+  id            String         @id @default(cuid())
+  category      PromptCategory
+  questionMr    String
+  questionEn    String
+  placeholderMr String
+  placeholderEn String
+  isActive      Boolean        @default(true)
+  sortOrder     Int            @default(0)
+}
+
+model PromptItem {
+  id         String         @id @default(cuid())
+  profileId  String
+  templateId String?
+  category   PromptCategory
+  question   String
+  questionEn String?
+  answer     String
+  answerEn   String?
+  sortOrder  Int            @default(0)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model FamilyTake {
+  id          String   @id @default(cuid())
+  profileId   String   @unique
+  authorName  String
+  relation    String
+  quote       String
+  quoteEn     String?
+  inviteToken String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model PartnerPreferences {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  ageMin            Int                @default(24)
+  ageMax            Int                @default(34)
+  cities            String[]
+  faiths            String[]
+  subCommunities    String[]
+  diets             DietType[]
+  manglikPreference String             @default("Any")
+  familyValues      FamilyValuesType[]
+  minIncomeRange    String?
+  verifiedOnly      Boolean            @default(true)
+  timeline          String             @default("Within 1 year")
+  updatedAt         DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InterestItem {
+  id             String         @id @default(cuid())
+  senderId       String
+  receiverId     String
+  anchoredTarget String
+  note           String
+  isPriority     Boolean        @default(false)
+  status         InterestStatus @default(PENDING)
+  declineReason  String?
+  createdAt      DateTime       @default(now())
+  respondedAt    DateTime?
+
+  sender   User @relation("SentInterests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedInterests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
+model Shortlist {
+  id        String   @id @default(cuid())
+  ownerId   String
+  targetId  String
+  createdAt DateTime @default(now())
+
+  owner  User @relation("ShortlistOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target User @relation("ShortlistTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, targetId])
+}
+
+model DiscoverPass {
+  id        String   @id @default(cuid())
+  ownerId   String
+  targetId  String
+  createdAt DateTime @default(now())
+
+  owner  User @relation("PassOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target User @relation("PassTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, targetId])
+}
+
+model Conversation {
+  id              String           @id @default(cuid())
+  participantAId  String
+  participantBId  String
+  lastTurnUserId  String?
+  turnState       ConversationTurn @default(NEW)
+  anchoredContext String
+  weMetStatusA    WeMetStatus      @default(NOT_YET)
+  weMetStatusB    WeMetStatus      @default(NOT_YET)
+  closedById      String?
+  closedReason    String?
+  closedAt        DateTime?
+  lastMessageAt   DateTime         @default(now())
+  createdAt       DateTime         @default(now())
+
+  participantA User          @relation("ParticipantA", fields: [participantAId], references: [id], onDelete: Cascade)
+  participantB User          @relation("ParticipantB", fields: [participantBId], references: [id], onDelete: Cascade)
+  messages     ChatMessage[]
+
+  @@unique([participantAId, participantBId])
+  @@index([participantAId, closedAt])
+  @@index([participantBId, closedAt])
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String?
+  isSystem       Boolean  @default(false)
+  text           String
+  anchoredTo     String?
+  createdAt      DateTime @default(now())
+
+  conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender          User?            @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  meetingProposal MeetingProposal?
+
+  @@index([conversationId, createdAt])
+}
+
+model MeetingProposal {
+  id        String        @id @default(cuid())
+  messageId String        @unique
+  type      MeetingType
+  dateLabel String
+  location  String
+  status    MeetingStatus @default(PROPOSED)
+  updatedAt DateTime      @updatedAt
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model VerificationRequest {
+  id          String             @id @default(cuid())
+  userId      String
+  kind        VerificationKind
+  documentKey String
+  status      VerificationStatus @default(PENDING)
+  reviewerId  String?
+  reviewNote  String?
+  createdAt   DateTime           @default(now())
+  reviewedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ReportBlock {
+  id             String   @id @default(cuid())
+  reporterId     String
+  reportedUserId String
+  reason         String
+  details        String?
+  isBlocked      Boolean  @default(true)
+  resolvedAt     DateTime?
+  createdAt      DateTime @default(now())
+
+  reporter     User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+
+  @@index([reporterId, reportedUserId])
+}
+
+model Subscription {
+  id                 String         @id @default(cuid())
+  userId             String         @unique
+  tier               MembershipTier @default(FREE)
+  dailyIntroLimit    Int            @default(6)
+  priorityNotesLimit Int            @default(2)
+  renewsAt           DateTime?
+  canceledAt         DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FamilyCardToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

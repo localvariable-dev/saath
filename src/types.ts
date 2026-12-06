@@ -11,6 +11,17 @@ export type DietType = 'Vegetarian' | 'Eggetarian' | 'Non-Vegetarian' | 'Vegan' 
 
 export type PrivacyMode = 'Open to Verified' | 'Blurred Until Interest' | 'Discreet (No Public Search)';
 
+export type ManglikStatus = 'No' | 'Yes' | 'Anshik' | 'Do not believe';
+
+export type FamilyValuesType = 'Traditional' | 'Moderate' | 'Progressive';
+
+export interface FamilyBackground {
+  fatherOccupation?: string;
+  motherOccupation?: string;
+  siblings?: string;
+  familyValues?: FamilyValuesType;
+}
+
 export interface PromptItem {
   id: string;
   question: string;
@@ -43,6 +54,15 @@ export interface Profile {
   timeline: MarriageTimeline;
   faith: string;
   community: string;
+  subCommunity?: string;
+  gotra?: string;
+  rashi?: string;
+  nakshatra?: string;
+  manglik?: ManglikStatus;
+  nativePlace?: string;
+  mamakul?: string;
+  familyBackground?: FamilyBackground;
+  annualIncomeRange?: string;
   motherTongue: string;
   education: string;
   profession: string;
@@ -101,7 +121,11 @@ export interface PartnerPreferences {
   ageRange: [number, number];
   cities: string[];
   faiths: string[];
+  subCommunities?: string[];
   diets: DietType[];
+  manglikPreference?: 'Any' | 'No' | 'Anshik' | 'Yes';
+  familyValues?: FamilyValuesType[];
+  minIncomeRange?: string;
   verifiedOnly: boolean;
   timeline: string;
 }

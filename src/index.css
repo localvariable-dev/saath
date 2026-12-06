@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-ivory: #FAF7F2;
   --color-sand: #F3EDE3;
   --color-espresso: #1F1A17;
@@ -23,6 +23,18 @@
     font-family: var(--font-sans);
     background-color: var(--color-ivory);
     color: var(--color-espresso);
+  }
+
+  html[lang="mr"] body {
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+  }
+
+  html[lang="mr"] .font-display,
+  html[lang="mr"] h1,
+  html[lang="mr"] h2,
+  html[lang="mr"] h3 {
+    line-height: 1.3;
   }
 
   h1, h2, h3, .font-display {

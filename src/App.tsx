@@ -1,5 +1,5 @@
-/** Root application shell managing route state, curated discovery, interests, and chat. */
-import React, { useState } from 'react';
+/** Root application shell managing bilingual state, routes, curated discovery, interests, and chat. */
+import React, { useMemo, useState } from 'react';
 import {
   Compass,
   Crown,
@@ -10,12 +10,17 @@ import {
   User,
 } from 'lucide-react';
 import {
-  CURATED_PROFILES,
-  INITIAL_CONVERSATIONS,
-  INITIAL_INTERESTS,
-  INITIAL_USER,
+  getCuratedProfiles,
+  getInitialConversations,
+  getInitialInterests,
+  getInitialUser,
+  localizeConversation,
+  localizeInterest,
+  localizeProfile,
 } from './data/mockData';
 import { Conversation, InterestItem, Profile, UserAccount } from './types';
+import { useLocale } from './i18n/LocaleContext';
+import { LanguageToggle } from './components/LanguageToggle';
 import { AuthScreen } from './components/AuthScreen';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { DiscoverView } from './components/DiscoverView';
@@ -28,13 +33,17 @@ type AppStage = 'auth' | 'onboarding' | 'app';
 type NavTab = 'discover' | 'interests' | 'chat' | 'profile' | 'membership';
 
 export function App() {
+  const { locale, t } = useLocale();
+
   const [stage, setStage] = useState<AppStage>('auth');
   const [pendingIdentifier, setPendingIdentifier] = useState('');
   const [activeTab, setActiveTab] = useState<NavTab>('discover');
 
-  const [account, setAccount] = useState<UserAccount>(INITIAL_USER);
-  const [interests, setInterests] = useState<InterestItem[]>(INITIAL_INTERESTS);
-  const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
+  const [account, setAccount] = useState<UserAccount>(() => getInitialUser(locale));
+  const [interests, setInterests] = useState<InterestItem[]>(() => getInitialInterests(locale));
+  const [conversations, setConversations] = useState<Conversation[]>(() =>
+    getInitialConversations(locale)
+  );
   const [shortlistedIds, setShortlistedIds] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -42,6 +51,23 @@ export function App() {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
   };
+
+  const localizedProfiles = useMemo(() => getCuratedProfiles(locale), [locale]);
+  const localizedAccount = useMemo<UserAccount>(
+    () => ({
+      ...account,
+      profile: localizeProfile(account.profile, locale),
+    }),
+    [account, locale]
+  );
+  const localizedInterests = useMemo(
+    () => interests.map((item) => localizeInterest(item, locale)),
+    [interests, locale]
+  );
+  const localizedConversations = useMemo(
+    () => conversations.map((conv) => localizeConversation(conv, locale)),
+    [conversations, locale]
+  );
 
   const handleToggleShortlist = (profileId: string) => {
     setShortlistedIds((prev) =>
@@ -61,7 +87,7 @@ export function App() {
       direction: 'sent',
       anchoredTarget,
       note,
-      timestamp: 'Just now',
+      timestamp: locale === 'mr' ? 'आत्ताच' : 'Just now',
       status: 'pending',
       isPriority,
     };
@@ -73,46 +99,48 @@ export function App() {
         ? Math.max(0, prev.priorityNotesRemaining - 1)
         : prev.priorityNotesRemaining,
     }));
-    showToast(`Interest sent to ${profile.name.split(' ')[0]}!`);
+    showToast(`${t.toasts.interestSentPrefix} ${profile.name.split(' ')[0]}!`);
   };
 
   const handleAcceptInterest = (interest: InterestItem) => {
     setInterests((prev) =>
       prev.map((i) => (i.id === interest.id ? { ...i, status: 'accepted' } : i))
     );
+    const firstName = interest.profile.name.split(' ')[0];
+    const nowLabel = locale === 'mr' ? 'आत्ताच' : 'Just now';
     const newConv: Conversation = {
       id: `conv-${Date.now()}`,
       profile: interest.profile,
       turn: 'yours',
-      lastActive: 'Just now',
+      lastActive: nowLabel,
       anchoredContext: interest.anchoredTarget,
       weMetStatus: 'not_yet',
       messages: [
         {
           id: `sys-${Date.now()}`,
           sender: 'system',
-          text: `You accepted ${interest.profile.name.split(' ')[0]}’s interest.`,
-          timestamp: 'Just now',
+          text: `${t.systemMessages.acceptedInterestPrefix} ${firstName}${t.systemMessages.acceptedInterestSuffix}`,
+          timestamp: nowLabel,
         },
         {
           id: `msg-${Date.now()}`,
           sender: 'them',
-          text: interest.note || 'Thank you for connecting! Looking forward to getting to know you.',
-          timestamp: 'Just now',
+          text: interest.note || t.systemMessages.defaultAcceptGreeting,
+          timestamp: nowLabel,
           anchoredTo: interest.anchoredTarget,
         },
       ],
     };
     setConversations((prev) => [newConv, ...prev]);
     setActiveTab('chat');
-    showToast(`Connected with ${interest.profile.name.split(' ')[0]}!`);
+    showToast(`${t.toasts.connectedPrefix} ${firstName}!`);
   };
 
   const handleDeclineInterest = (interestId: string) => {
     setInterests((prev) =>
       prev.map((i) => (i.id === interestId ? { ...i, status: 'declined' } : i))
     );
-    showToast('Polite decline sent.');
+    showToast(t.toasts.politeDeclineSent);
   };
 
   const handleSendMessage = (
@@ -120,20 +148,21 @@ export function App() {
     text: string,
     meetingProposal?: Conversation['messages'][0]['meetingProposal']
   ) => {
+    const nowLabel = locale === 'mr' ? 'आत्ताच' : 'Just now';
     setConversations((prev) =>
       prev.map((c) =>
         c.id === convId
           ? {
               ...c,
               turn: 'theirs',
-              lastActive: 'Just now',
+              lastActive: nowLabel,
               messages: [
                 ...c.messages,
                 {
                   id: `m-${Date.now()}`,
                   sender: 'me',
                   text,
-                  timestamp: 'Just now',
+                  timestamp: nowLabel,
                   meetingProposal,
                 },
               ],
@@ -147,24 +176,26 @@ export function App() {
     setConversations((prev) =>
       prev.map((c) => (c.id === convId ? { ...c, weMetStatus: status } : c))
     );
-    showToast('Thank you for sharing your outcome.');
+    showToast(t.toasts.outcomeSaved);
   };
 
   const handleCloseConversation = (convId: string) => {
     setConversations((prev) => prev.filter((c) => c.id !== convId));
-    showToast('Conversation closed respectfully.');
+    showToast(t.toasts.chatClosed);
   };
 
   const handleReportConversation = (conv: Conversation) => {
     setConversations((prev) => prev.filter((c) => c.id !== conv.id));
-    showToast(`Reported & blocked ${conv.profile.name}. Safety team notified.`);
+    showToast(`${t.toasts.reportedBlockedPrefix} ${conv.profile.name}. ${t.toasts.reportedBlockedSuffix}`);
   };
 
   if (stage === 'auth') {
     return (
       <AuthScreen
         onDemoLogin={() => {
-          setAccount(INITIAL_USER);
+          setAccount(getInitialUser(locale));
+          setInterests(getInitialInterests(locale));
+          setConversations(getInitialConversations(locale));
           setStage('app');
         }}
         onStartOnboarding={(identifier) => {
@@ -187,48 +218,50 @@ export function App() {
           }));
           setStage('app');
           setActiveTab('discover');
-          showToast('Welcome to Saath! Your profile is live.');
+          showToast(t.toasts.welcomeLive);
         }}
         onCancelToLogin={() => setStage('auth')}
       />
     );
   }
 
-  const pendingReceivedCount = interests.filter(
+  const pendingReceivedCount = localizedInterests.filter(
     (i) => i.direction === 'received' && i.status === 'pending'
   ).length;
-  const yourTurnCount = conversations.filter((c) => c.turn === 'yours').length;
-  const shortlistedProfiles = CURATED_PROFILES.filter((p) => shortlistedIds.includes(p.id));
+  const yourTurnCount = localizedConversations.filter((c) => c.turn === 'yours').length;
+  const shortlistedProfiles = localizedProfiles.filter((p) => shortlistedIds.includes(p.id));
 
   const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'discover', label: 'Discover', icon: <Compass className="w-4 h-4" /> },
+    { id: 'discover', label: t.nav.discover, icon: <Compass className="w-4 h-4" /> },
     {
       id: 'interests',
-      label: 'Interests',
+      label: t.nav.interests,
       icon: <Heart className="w-4 h-4" />,
       badge: pendingReceivedCount,
     },
     {
       id: 'chat',
-      label: 'Chats',
+      label: t.nav.chat,
       icon: <MessageCircle className="w-4 h-4" />,
       badge: yourTurnCount,
     },
-    { id: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
-    { id: 'membership', label: 'Membership', icon: <Crown className="w-4 h-4" /> },
+    { id: 'profile', label: t.nav.profile, icon: <User className="w-4 h-4" /> },
+    { id: 'membership', label: t.nav.membership, icon: <Crown className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#EAE2D6]">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setActiveTab('discover')}
-            className="flex items-center gap-2 text-[#8B2635] cursor-pointer"
+            className="flex items-center gap-2 text-[#8B2635] cursor-pointer shrink-0"
           >
             <HeartHandshake className="w-6 h-6" />
-            <span className="font-display text-2xl font-semibold text-[#1F1A17]">Saath</span>
+            <span className="font-display text-2xl font-semibold text-[#1F1A17]">
+              {t.brand.name}
+            </span>
           </button>
 
           <nav className="hidden md:flex items-center gap-1">
@@ -254,14 +287,17 @@ export function App() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-block text-xs font-medium text-[#6B615A]">
-              {account.profile.name.split(' ')[0]} ({account.membership})
+          <div className="flex items-center gap-2.5">
+            <LanguageToggle variant="light" />
+            <span className="hidden lg:inline-block text-xs font-medium text-[#6B615A]">
+              {localizedAccount.profile.name.split(' ')[0]} (
+              {t.enums.membership[localizedAccount.membership]})
             </span>
             <button
               type="button"
               onClick={() => setStage('auth')}
-              title="Sign out"
+              title={t.nav.signOut}
+              aria-label={t.nav.signOut}
               className="p-2 rounded-xl border border-[#EAE2D6] text-[#6B615A] hover:text-[#1F1A17] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
@@ -273,19 +309,23 @@ export function App() {
       <main className="flex-1 pb-20 md:pb-10">
         {activeTab === 'discover' && (
           <DiscoverView
-            profiles={CURATED_PROFILES}
-            dailyRemaining={account.dailyIntrosRemaining}
-            priorityRemaining={account.priorityNotesRemaining}
+            profiles={localizedProfiles}
+            dailyRemaining={localizedAccount.dailyIntrosRemaining}
+            priorityRemaining={localizedAccount.priorityNotesRemaining}
             shortlistedIds={shortlistedIds}
             onToggleShortlist={handleToggleShortlist}
             onSendInterest={handleSendInterest}
-            onReportProfile={(p) => showToast(`Reported ${p.name}. Thank you for keeping Saath safe.`)}
+            onReportProfile={(p) =>
+              showToast(
+                `${t.toasts.reportedProfilePrefix} ${p.name}. ${t.toasts.reportedProfileSuffix}`
+              )
+            }
           />
         )}
 
         {activeTab === 'interests' && (
           <InterestsView
-            interests={interests}
+            interests={localizedInterests}
             shortlistedProfiles={shortlistedProfiles}
             onAcceptInterest={handleAcceptInterest}
             onDeclineInterest={handleDeclineInterest}
@@ -295,7 +335,7 @@ export function App() {
 
         {activeTab === 'chat' && (
           <ChatView
-            conversations={conversations}
+            conversations={localizedConversations}
             onSendMessage={handleSendMessage}
             onUpdateWeMet={handleUpdateWeMet}
             onCloseConversation={handleCloseConversation}
@@ -304,12 +344,12 @@ export function App() {
         )}
 
         {activeTab === 'profile' && (
-          <ProfileView account={account} onUpdateAccount={setAccount} />
+          <ProfileView account={localizedAccount} onUpdateAccount={setAccount} />
         )}
 
         {activeTab === 'membership' && (
           <MembershipView
-            currentTier={account.membership}
+            currentTier={localizedAccount.membership}
             onSelectTier={(tier) => {
               setAccount((prev) => ({
                 ...prev,
@@ -317,7 +357,9 @@ export function App() {
                 dailyIntrosRemaining: tier === 'Free' ? 6 : 15,
                 priorityNotesRemaining: tier === 'Free' ? 2 : 10,
               }));
-              showToast(`Switched to ${tier} plan.`);
+              showToast(
+                `${t.toasts.switchedPlanPrefix} ${t.enums.membership[tier]} ${t.toasts.switchedPlanSuffix}`.trim()
+              );
             }}
           />
         )}

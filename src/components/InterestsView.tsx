@@ -1,7 +1,8 @@
-/** Interests inbox showing received notes, sent interests, and shortlisted profiles. */
-import React, { useState } from 'react';
+/** Bilingual interests inbox showing received notes, sent interests, and shortlisted profiles. */
+import React, { useEffect, useState } from 'react';
 import { Check, CheckCircle2, Clock, Heart, Sparkles, X } from 'lucide-react';
 import { InterestItem, Profile } from '../types';
+import { useLocale } from '../i18n/LocaleContext';
 
 interface InterestsViewProps {
   interests: InterestItem[];
@@ -18,9 +19,14 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
   onDeclineInterest,
   onGoToDiscover,
 }) => {
+  const { t } = useLocale();
   const [tab, setTab] = useState<'received' | 'sent' | 'shortlisted'>('received');
   const [declineTarget, setDeclineTarget] = useState<InterestItem | null>(null);
-  const [declineReason, setDeclineReason] = useState('Different timeline or location plans');
+  const [declineReason, setDeclineReason] = useState(t.interests.declineReasons[0]);
+
+  useEffect(() => {
+    setDeclineReason(t.interests.declineReasons[0]);
+  }, [t]);
 
   const received = interests.filter((i) => i.direction === 'received' && i.status === 'pending');
   const sent = interests.filter((i) => i.direction === 'sent');
@@ -28,10 +34,8 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
       <div className="mb-6">
-        <h1 className="font-display text-3xl font-semibold text-[#1F1A17]">Interests & Shortlist</h1>
-        <p className="text-sm text-[#6B615A]">
-          Every received interest shows who it’s from and the exact part of your profile they connected with—no blurred paywalls.
-        </p>
+        <h1 className="font-display text-3xl font-semibold text-[#1F1A17]">{t.interests.title}</h1>
+        <p className="text-sm text-[#6B615A]">{t.interests.subtitle}</p>
       </div>
 
       <div className="flex gap-2 border-b border-[#EAE2D6] mb-6">
@@ -44,7 +48,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
               : 'border-transparent text-[#6B615A] hover:text-[#1F1A17]'
           }`}
         >
-          Received ({received.length})
+          {t.interests.tabReceived} ({received.length})
         </button>
         <button
           type="button"
@@ -55,7 +59,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
               : 'border-transparent text-[#6B615A] hover:text-[#1F1A17]'
           }`}
         >
-          Sent ({sent.length})
+          {t.interests.tabSent} ({sent.length})
         </button>
         <button
           type="button"
@@ -66,7 +70,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
               : 'border-transparent text-[#6B615A] hover:text-[#1F1A17]'
           }`}
         >
-          Shortlisted ({shortlistedProfiles.length})
+          {t.interests.tabShortlisted} ({shortlistedProfiles.length})
         </button>
       </div>
 
@@ -75,16 +79,14 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
           {received.length === 0 ? (
             <div className="bg-white rounded-3xl border border-[#EAE2D6] p-10 text-center space-y-3">
               <Heart className="w-8 h-8 text-[#8B2635] mx-auto" />
-              <h3 className="font-display text-2xl font-semibold">All caught up</h3>
-              <p className="text-sm text-[#6B615A]">
-                You’ve responded to all incoming interests. Explore today’s curated introductions to connect with someone new.
-              </p>
+              <h3 className="font-display text-2xl font-semibold">{t.interests.allCaughtUp}</h3>
+              <p className="text-sm text-[#6B615A]">{t.interests.allCaughtUpDesc}</p>
               <button
                 type="button"
                 onClick={onGoToDiscover}
                 className="px-5 py-2.5 rounded-xl bg-[#8B2635] text-white text-sm font-semibold cursor-pointer"
               >
-                Go to Discover
+                {t.interests.goToDiscover}
               </button>
             </div>
           ) : (
@@ -107,7 +109,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                       {item.profile.verifiedId && <CheckCircle2 className="w-4 h-4 text-[#2E6F40]" />}
                       {item.isPriority && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF4E0] text-[#9A5B13]">
-                          <Sparkles className="w-3 h-3" /> Priority Note
+                          <Sparkles className="w-3 h-3" /> {t.interests.priorityNote}
                         </span>
                       )}
                     </div>
@@ -115,12 +117,17 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                   </div>
 
                   <p className="text-xs text-[#6B615A]">
-                    {item.profile.profession} • {item.profile.city} • {item.profile.timeline}
+                    {item.profile.profession} • {item.profile.city} •{' '}
+                    {t.enums.timeline[item.profile.timeline]}
                   </p>
 
                   <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE2D6] space-y-1">
-                    <div className="text-[11px] font-semibold text-[#8B2635]">{item.anchoredTarget}</div>
-                    <p className="text-sm text-[#1F1A17]">“{item.note || 'Sent you an interest'}”</p>
+                    <div className="text-[11px] font-semibold text-[#8B2635]">
+                      {item.anchoredTarget}
+                    </div>
+                    <p className="text-sm text-[#1F1A17]">
+                      “{item.note || t.interests.sentInterestFallback}”
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap gap-2.5 pt-1">
@@ -129,14 +136,14 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                       onClick={() => onAcceptInterest(item)}
                       className="px-4 py-2 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Check className="w-4 h-4" /> Accept & Start Chat
+                      <Check className="w-4 h-4" /> {t.interests.acceptStartChat}
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeclineTarget(item)}
                       className="px-4 py-2 rounded-xl border border-[#DFD6C7] hover:bg-[#F4EFE6] text-xs font-semibold text-[#4A413B] flex items-center gap-1.5 cursor-pointer"
                     >
-                      <X className="w-4 h-4" /> Decline Kindly
+                      <X className="w-4 h-4" /> {t.interests.declineKindly}
                     </button>
                   </div>
                 </div>
@@ -150,7 +157,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
         <div className="space-y-4">
           {sent.length === 0 ? (
             <div className="bg-white rounded-3xl border border-[#EAE2D6] p-8 text-center text-sm text-[#6B615A]">
-              Interests you send from Discover will appear here with their response status.
+              {t.interests.sentEmpty}
             </div>
           ) : (
             sent.map((item) => (
@@ -169,11 +176,18 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                       {item.profile.name}, {item.profile.age} • {item.profile.city}
                     </div>
                     <div className="text-xs text-[#6B615A]">{item.anchoredTarget}</div>
-                    {item.note && <div className="text-xs text-[#4A413B] italic mt-1">“{item.note}”</div>}
+                    {item.note && (
+                      <div className="text-xs text-[#4A413B] italic mt-1">“{item.note}”</div>
+                    )}
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F4EFE6] text-[#4A413B]">
-                  <Clock className="w-3.5 h-3.5" /> Awaiting Reply
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F4EFE6] text-[#4A413B] shrink-0">
+                  <Clock className="w-3.5 h-3.5" />
+                  {item.status === 'accepted'
+                    ? t.interests.acceptedStatus
+                    : item.status === 'declined'
+                    ? t.interests.declinedStatus
+                    : t.interests.awaitingReply}
                 </span>
               </div>
             ))
@@ -185,12 +199,19 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
         <div className="grid sm:grid-cols-2 gap-4">
           {shortlistedProfiles.length === 0 ? (
             <div className="sm:col-span-2 bg-white rounded-3xl border border-[#EAE2D6] p-8 text-center text-sm text-[#6B615A]">
-              Bookmark profiles in Discover to compare values and revisit them with family.
+              {t.interests.shortlistedEmpty}
             </div>
           ) : (
             shortlistedProfiles.map((p) => (
-              <div key={p.id} className="bg-white rounded-2xl border border-[#EAE2D6] p-4 flex items-center gap-4">
-                <img src={p.photos[0]?.url} alt={p.name} className="w-16 h-16 rounded-xl object-cover" />
+              <div
+                key={p.id}
+                className="bg-white rounded-2xl border border-[#EAE2D6] p-4 flex items-center gap-4"
+              >
+                <img
+                  src={p.photos[0]?.url}
+                  alt={p.name}
+                  className="w-16 h-16 rounded-xl object-cover"
+                />
                 <div>
                   <div className="font-semibold text-sm">
                     {p.name}, {p.age}
@@ -198,7 +219,9 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                   <div className="text-xs text-[#6B615A]">
                     {p.profession} • {p.city}
                   </div>
-                  <div className="text-xs text-[#8B2635] font-medium mt-1">{p.compatibilityScore}% Value Fit</div>
+                  <div className="text-xs text-[#8B2635] font-medium mt-1">
+                    {p.compatibilityScore}% {t.interests.valueFit}
+                  </div>
                 </div>
               </div>
             ))
@@ -209,18 +232,21 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
       {declineTarget && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white rounded-3xl p-6 space-y-4">
-            <h3 className="font-display text-2xl font-semibold">Decline Kindly</h3>
+            <h3 className="font-display text-2xl font-semibold">{t.interests.declineModalTitle}</h3>
             <p className="text-xs text-[#6B615A]">
-              Closure matters. We’ll send {declineTarget.profile.name.split(' ')[0]} a respectful note so they aren’t left guessing.
+              {t.interests.declineModalDescPrefix}{' '}
+              {declineTarget.profile.name.split(' ')[0]} {t.interests.declineModalDescSuffix}
             </p>
             <select
               value={declineReason}
               onChange={(e) => setDeclineReason(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
             >
-              <option>Different timeline or location plans</option>
-              <option>Focused on another conversation right now</option>
-              <option>Looking for a different lifestyle fit</option>
+              {t.interests.declineReasons.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
             </select>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -228,7 +254,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                 onClick={() => setDeclineTarget(null)}
                 className="px-4 py-2 rounded-xl text-sm font-semibold text-[#6B615A] cursor-pointer"
               >
-                Cancel
+                {t.interests.cancel}
               </button>
               <button
                 type="button"
@@ -238,7 +264,7 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
                 }}
                 className="px-4 py-2 rounded-xl bg-[#1F1A17] text-white text-sm font-semibold cursor-pointer"
               >
-                Send Polite Decline
+                {t.interests.sendPoliteDecline}
               </button>
             </div>
           </div>

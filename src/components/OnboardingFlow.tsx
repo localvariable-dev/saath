@@ -3,11 +3,14 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   CheckCircle2,
   Eye,
   Lock,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -16,6 +19,7 @@ import {
   ManagedBy,
   ManglikStatus,
   MarriageTimeline,
+  PhotoItem,
   PrivacyMode,
   Profile,
   PromptItem,
@@ -86,6 +90,36 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [verifiedId, setVerifiedId] = useState(true);
   const [verifiedWork, setVerifiedWork] = useState(true);
   const [privacyMode, setPrivacyMode] = useState<PrivacyMode>('Open to Verified');
+  const [photos, setPhotos] = useState<PhotoItem[]>(seedUser.photos);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    const remainingSlots = Math.max(0, 4 - photos.length);
+    files.slice(0, remainingSlots).forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') return;
+        const newPhoto: PhotoItem = {
+          id: `upload-${Date.now()}-${idx}`,
+          url: reader.result,
+          caption: '',
+        };
+        setPhotos((prev) => (prev.length < 4 ? [...prev, newPhoto] : prev));
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  };
+
+  const handlePhotoCaptionChange = (photoId: string, caption: string) => {
+    setPhotos((prev) => prev.map((p) => (p.id === photoId ? { ...p, caption } : p)));
+  };
+
+  const handleRemovePhoto = (photoId: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+  };
 
   const getPromptFeedback = (answer: string) => {
     const words = answer.trim().split(/\s+/).filter(Boolean).length;
@@ -132,6 +166,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       familyValues,
     },
     matchNote: matchNote.trim() || undefined,
+    photos: photos.length > 0 ? photos : seedUser.photos,
     prompts,
   });
 
@@ -692,6 +727,83 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </div>
 
               <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B615A]">
+                      {t.onboarding.photosLabel}
+                    </label>
+                    <p className="text-xs text-[#6B615A] mt-0.5">{t.onboarding.photosHint}</p>
+                  </div>
+                  {photos.length < 4 && (
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8B2635] text-white text-xs font-semibold hover:bg-[#701D2A] transition cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      {t.onboarding.uploadPhotosBtn}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handlePhotoUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {photos.length > 0 ? (
+                  <div className="grid sm:grid-cols-2 gap-3 mb-5">
+                    {photos.map((photo, index) => (
+                      <div
+                        key={photo.id}
+                        className="rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] p-2.5 space-y-2"
+                      >
+                        <div className="relative h-40 rounded-xl overflow-hidden bg-[#EAE2D6]">
+                          <img
+                            src={photo.url}
+                            alt={photo.caption || name}
+                            className="w-full h-full object-cover"
+                          />
+                          {index === 0 && (
+                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#1F1A17]/80 text-white text-[10px] font-semibold">
+                              {t.onboarding.primaryPhotoBadge}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePhoto(photo.id)}
+                            title={t.onboarding.removePhoto}
+                            className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-[#8B2635] hover:bg-white transition cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={photo.caption}
+                          onChange={(e) => handlePhotoCaptionChange(photo.id, e.target.value)}
+                          placeholder={t.onboarding.photoCaptionPlaceholder}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#DFD6C7] bg-white text-xs focus:outline-none focus:border-[#8B2635]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center gap-2 p-6 mb-5 rounded-2xl border-2 border-dashed border-[#DFD6C7] bg-[#FAF7F2] hover:border-[#8B2635] transition cursor-pointer">
+                    <Camera className="w-6 h-6 text-[#8B2635]" />
+                    <span className="text-xs font-semibold text-[#1F1A17]">
+                      {t.onboarding.uploadPhotosBtn}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B615A] mb-2">
                   {t.onboarding.photoPrivacyLabel}
                 </label>
@@ -736,7 +848,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
               <div className="rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                  <div className="flex items-center gap-3.5">
+                    {photos[0]?.url && (
+                      <img
+                        src={photos[0].url}
+                        alt={name}
+                        className="w-14 h-14 rounded-2xl object-cover border border-[#DFD6C7] shrink-0"
+                      />
+                    )}
+                    <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-display text-2xl font-semibold">
                         {name}, {age}
@@ -751,6 +871,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       {profession} • {company} • {city} ({t.onboarding.familyPrefix}{' '}
                       {nativePlace || hometown})
                     </p>
+                    </div>
                   </div>
                   <span className="text-xs font-medium px-3 py-1 rounded-full bg-white border border-[#DFD6C7]">
                     {t.onboarding.managedByPrefix} {t.enums.managedBy[managedBy]}

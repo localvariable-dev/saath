@@ -1,5 +1,6 @@
 /** Six-step progressive bilingual onboarding flow with Marathi matrimonial roots, Prompt Coach, and verification. */
 import React, { useState } from 'react';
+import { ThemedSelect } from './ThemedSelect';
 import {
   ArrowLeft,
   ArrowRight,
@@ -282,33 +283,35 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   <label className="block text-xs font-semibold text-[#6B615A] mb-1">
                     {t.onboarding.identity}
                   </label>
-                  <select
+                  <ThemedSelect
                     value={gender}
-                    onChange={(e) => {
-                      const next = e.target.value as 'Man' | 'Woman' | 'Non-binary';
+                    onChange={(val) => {
+                      const next = val as 'Man' | 'Woman' | 'Non-binary';
                       setGender(next);
                       setLookingFor(next === 'Man' ? 'Woman' : next === 'Woman' ? 'Man' : 'Any');
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-                  >
-                    <option value="Man">{t.enums.gender.Man}</option>
-                    <option value="Woman">{t.enums.gender.Woman}</option>
-                    <option value="Non-binary">{t.enums.gender['Non-binary']}</option>
-                  </select>
+                    label={t.onboarding.identity}
+                    options={[
+                      { value: 'Man', label: t.enums.gender.Man },
+                      { value: 'Woman', label: t.enums.gender.Woman },
+                      { value: 'Non-binary', label: t.enums.gender['Non-binary'] },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#6B615A] mb-1">
                     {t.onboarding.lookingForLabel}
                   </label>
-                  <select
+                  <ThemedSelect
                     value={lookingFor}
-                    onChange={(e) => setLookingFor(e.target.value as 'Woman' | 'Man' | 'Any')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-                  >
-                    <option value="Woman">{t.onboarding.lookingForOptions.Woman}</option>
-                    <option value="Man">{t.onboarding.lookingForOptions.Man}</option>
-                    <option value="Any">{t.onboarding.lookingForOptions.Any}</option>
-                  </select>
+                    onChange={(val) => setLookingFor(val as 'Woman' | 'Man' | 'Any')}
+                    label={t.onboarding.lookingForLabel}
+                    options={[
+                      { value: 'Woman', label: t.onboarding.lookingForOptions.Woman },
+                      { value: 'Man', label: t.onboarding.lookingForOptions.Man },
+                      { value: 'Any', label: t.onboarding.lookingForOptions.Any },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#6B615A] mb-1">
@@ -421,30 +424,28 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     key={p.id}
                     className="p-4 rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2]/60 space-y-2.5"
                   >
-                    <select
+                    <ThemedSelect
                       value={p.question}
-                      onChange={(e) => {
-                        const found = promptBank.find((b) => b.question === e.target.value);
+                      onChange={(nextQuestion) => {
+                        const found = promptBank.find((b) => b.question === nextQuestion);
                         setPrompts((prev) =>
                           prev.map((item, i) =>
                             i === idx
                               ? {
                                   ...item,
-                                  question: e.target.value,
+                                  question: nextQuestion,
                                   category: found?.category ?? item.category,
                                 }
                               : item
                           )
                         );
                       }}
-                      className="w-full text-xs font-semibold text-[#8B2635] bg-white border border-[#DFD6C7] rounded-lg px-3 py-2"
-                    >
-                      {promptBank.map((b) => (
-                        <option key={b.question} value={b.question}>
-                          [{t.enums.promptCategory[b.category]}] {b.question}
-                        </option>
-                      ))}
-                    </select>
+                      className="text-xs font-semibold text-[#8B2635] rounded-lg px-3 py-2"
+                      options={promptBank.map((b) => ({
+                        value: b.question,
+                        label: `[${t.enums.promptCategory[b.category]}] ${b.question}`,
+                      }))}
+                    />
                     <textarea
                       rows={3}
                       value={p.answer}
@@ -690,17 +691,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       <label className="block text-xs font-semibold text-[#6B615A] mb-1">
                         {t.onboarding.manglikLabel}
                       </label>
-                      <select
+                      <ThemedSelect
                         value={manglik}
-                        onChange={(e) => setManglik(e.target.value as ManglikStatus)}
-                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                      >
-                        {(['No', 'Anshik', 'Yes', 'Do not believe'] as ManglikStatus[]).map((m) => (
-                          <option key={m} value={m}>
-                            {t.enums.manglik[m]}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setManglik(val as ManglikStatus)}
+                        label={t.onboarding.manglikLabel}
+                        className="py-2"
+                        options={(['No', 'Anshik', 'Yes', 'Do not believe'] as ManglikStatus[]).map(
+                          (m) => ({ value: m, label: t.enums.manglik[m] })
+                        )}
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[#6B615A] mb-1">
@@ -765,17 +764,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       <label className="block text-xs font-semibold text-[#6B615A] mb-1">
                         {t.onboarding.familyValuesLabel}
                       </label>
-                      <select
+                      <ThemedSelect
                         value={familyValues}
-                        onChange={(e) => setFamilyValues(e.target.value as FamilyValuesType)}
-                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                      >
-                        {(['Traditional', 'Moderate', 'Progressive'] as FamilyValuesType[]).map((fv) => (
-                          <option key={fv} value={fv}>
-                            {t.enums.familyValues[fv]}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setFamilyValues(val as FamilyValuesType)}
+                        label={t.onboarding.familyValuesLabel}
+                        className="py-2"
+                        options={(['Traditional', 'Moderate', 'Progressive'] as FamilyValuesType[]).map(
+                          (fv) => ({ value: fv, label: t.enums.familyValues[fv] })
+                        )}
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[#6B615A] mb-1">
@@ -791,19 +788,30 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       <label className="block text-xs font-semibold text-[#6B615A] mb-1">
                         {t.onboarding.relocationLabel}
                       </label>
-                      <select
+                      <ThemedSelect
                         value={relocation}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setRelocation(
-                            e.target.value as 'Open to relocate' | 'Prefer same city' | 'Flexible globally'
+                            val as 'Open to relocate' | 'Prefer same city' | 'Flexible globally'
                           )
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] bg-white text-sm"
-                      >
-                        <option value="Open to relocate">{t.enums.relocation['Open to relocate']}</option>
-                        <option value="Prefer same city">{t.enums.relocation['Prefer same city']}</option>
-                        <option value="Flexible globally">{t.enums.relocation['Flexible globally']}</option>
-                      </select>
+                        label={t.onboarding.relocationLabel}
+                        className="py-2"
+                        options={[
+                          {
+                            value: 'Open to relocate',
+                            label: t.enums.relocation['Open to relocate'],
+                          },
+                          {
+                            value: 'Prefer same city',
+                            label: t.enums.relocation['Prefer same city'],
+                          },
+                          {
+                            value: 'Flexible globally',
+                            label: t.enums.relocation['Flexible globally'],
+                          },
+                        ]}
+                      />
                     </div>
                   </div>
                 )}

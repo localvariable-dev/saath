@@ -1,5 +1,6 @@
 /** Bilingual curated daily discovery feed with Marathi cultural details, filters, shortlist, and Convo Starters modal. */
 import React, { useEffect, useMemo, useState } from 'react';
+import { ThemedSelect } from './ThemedSelect';
 import {
   Bookmark,
   Briefcase,
@@ -215,78 +216,76 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <label className="block text-xs font-semibold text-[#6B615A] mb-1">
               {t.discover.cityLabel}
             </label>
-            <select
+            <ThemedSelect
               value={cityFilter}
-              onChange={(e) => setCityFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-            >
-              <option value="All">{t.discover.allCities}</option>
-              {cityOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setCityFilter(val)}
+              label={t.discover.cityLabel}
+              className="py-2"
+              options={[
+                { value: 'All', label: t.discover.allCities },
+                ...cityOptions.map((c) => ({ value: c, label: c })),
+              ]}
+            />
           </div>
           <div>
             <label className="flex items-center justify-between text-xs font-semibold text-[#6B615A] mb-1">
               <span>{t.discover.subCommunityLabel}</span>
               {!isPaid && <Lock className="w-3 h-3 text-[#8B2635]" />}
             </label>
-            <select
-              value={isPaid ? subCommunityFilter : 'All'}
-              onChange={(e) => {
-                if (!isPaid) {
-                  onOpenMembership?.();
-                  return;
-                }
-                setSubCommunityFilter(e.target.value);
-              }}
-              className={`w-full px-3 py-2 rounded-xl border text-sm bg-white ${
-                isPaid ? 'border-[#DFD6C7]' : 'border-[#EAE2D6] text-[#6B615A]'
-              }`}
-            >
-              <option value="All">
-                {isPaid ? t.discover.allSubCommunities : `${t.discover.allSubCommunities} (${t.discover.lockedFilterHint})`}
-              </option>
-              {isPaid &&
-                subCommunityOptions.map((sc) => (
-                  <option key={sc} value={sc}>
-                    {sc}
-                  </option>
-                ))}
-            </select>
+            {isPaid ? (
+              <ThemedSelect
+                value={subCommunityFilter}
+                onChange={(val) => setSubCommunityFilter(val)}
+                label={t.discover.subCommunityLabel}
+                className="py-2"
+                options={[
+                  { value: 'All', label: t.discover.allSubCommunities },
+                  ...subCommunityOptions.map((sc) => ({ value: sc, label: sc })),
+                ]}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenMembership?.()}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-[#EAE2D6] bg-white text-sm text-[#6B615A] cursor-pointer hover:border-[#8B2635]/40"
+              >
+                <span className="truncate">
+                  {t.discover.allSubCommunities} ({t.discover.lockedFilterHint})
+                </span>
+                <Lock className="w-3.5 h-3.5 shrink-0 text-[#8B2635]" />
+              </button>
+            )}
           </div>
           <div>
             <label className="flex items-center justify-between text-xs font-semibold text-[#6B615A] mb-1">
               <span>{t.discover.dietLabel}</span>
               {!isPaid && <Lock className="w-3 h-3 text-[#8B2635]" />}
             </label>
-            <select
-              value={isPaid ? dietFilter : 'All'}
-              onChange={(e) => {
-                if (!isPaid) {
-                  onOpenMembership?.();
-                  return;
-                }
-                setDietFilter(e.target.value as 'All' | DietType);
-              }}
-              className={`w-full px-3 py-2 rounded-xl border text-sm bg-white ${
-                isPaid ? 'border-[#DFD6C7]' : 'border-[#EAE2D6] text-[#6B615A]'
-              }`}
-            >
-              <option value="All">
-                {isPaid ? t.discover.anyDiet : `${t.discover.anyDiet} (${t.discover.lockedFilterHint})`}
-              </option>
-              {isPaid &&
-                (['Vegetarian', 'Eggetarian', 'Non-Vegetarian', 'Vegan', 'Jain'] as DietType[]).map(
-                  (d) => (
-                    <option key={d} value={d}>
-                      {t.enums.diet[d]}
-                    </option>
-                  )
-                )}
-            </select>
+            {isPaid ? (
+              <ThemedSelect
+                value={dietFilter}
+                onChange={(val) => setDietFilter(val as 'All' | DietType)}
+                label={t.discover.dietLabel}
+                className="py-2"
+                options={[
+                  { value: 'All', label: t.discover.anyDiet },
+                  ...(
+                    ['Vegetarian', 'Eggetarian', 'Non-Vegetarian', 'Vegan', 'Jain'] as DietType[]
+                  ).map((d) => ({ value: d, label: t.enums.diet[d] })),
+                ]}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenMembership?.()}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-[#EAE2D6] bg-white text-sm text-[#6B615A] cursor-pointer hover:border-[#8B2635]/40"
+              >
+                <span className="truncate">
+                  {t.discover.anyDiet} ({t.discover.lockedFilterHint})
+                </span>
+                <Lock className="w-3.5 h-3.5 shrink-0 text-[#8B2635]" />
+              </button>
+            )}
           </div>
           <div className="flex items-end">
             <label className="flex items-center gap-2.5 text-sm font-medium text-[#1F1A17] cursor-pointer py-2">
@@ -920,17 +919,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               {t.discover.reportModalTitlePrefix} {reportTarget.name}
             </h3>
             <p className="text-xs text-[#6B615A]">{t.discover.reportModalDesc}</p>
-            <select
+            <ThemedSelect
               value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-            >
-              {t.discover.reportReasons.map((reason) => (
-                <option key={reason} value={reason}>
-                  {reason}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setReportReason(val)}
+              label={`${t.discover.reportModalTitlePrefix} ${reportTarget.name}`}
+              options={t.discover.reportReasons.map((reason) => ({ value: reason, label: reason }))}
+            />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, CheckCircle2, Clock, Heart, Lock, Sparkles, X } from 'lucide-react';
 import { InterestItem, MembershipTierName, Profile } from '../types';
 import { useLocale } from '../i18n/LocaleContext';
+import { ThemedSelect } from './ThemedSelect';
 
 interface InterestsViewProps {
   interests: InterestItem[];
@@ -278,17 +279,12 @@ export const InterestsView: React.FC<InterestsViewProps> = ({
               {t.interests.declineModalDescPrefix}{' '}
               {declineTarget.profile.name.split(' ')[0]} {t.interests.declineModalDescSuffix}
             </p>
-            <select
+            <ThemedSelect
               value={declineReason}
-              onChange={(e) => setDeclineReason(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-            >
-              {t.interests.declineReasons.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setDeclineReason(val)}
+              label={t.interests.declineModalTitle}
+              options={t.interests.declineReasons.map((r) => ({ value: r, label: r }))}
+            />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

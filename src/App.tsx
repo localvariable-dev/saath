@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import {
+  Bell,
   Compass,
   Crown,
   Heart,
@@ -10,6 +11,10 @@ import {
   MessageCircle,
   User,
 } from 'lucide-react';
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+} from './utils/notifications';
 import {
   getCuratedProfiles,
   getInitialConversations,
@@ -58,6 +63,15 @@ export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('discover');
   const [interestsTab, setInterestsTab] = useState<'received' | 'sent' | 'shortlisted'>('received');
   const [chatMobileThread, setChatMobileThread] = useState(false);
+  const [showNotifBanner, setShowNotifBanner] = useState(false);
+
+  useEffect(() => {
+    if (stage !== 'app') return;
+    if (localStorage.getItem('saath_notif_prompt_dismissed') === '1') return;
+    void getNotificationPermissionStatus().then((status) => {
+      if (status === 'prompt') setShowNotifBanner(true);
+    });
+  }, [stage]);
 
   const [account, setAccount] = useState<UserAccount>(() => {
     try {
@@ -638,6 +652,45 @@ export function App() {
       </header>
 
       <main className="flex-1 min-w-0 w-full pb-20 md:pb-10">
+        {showNotifBanner && (
+          <div className="max-w-6xl mx-auto px-4 pt-4">
+            <div className="bg-[#FAF7F2] border border-[#E4D9C8] rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Bell className="w-4 h-4 text-[#8B2635] mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-[#1F1A17]">
+                    {t.profile.notificationsBannerTitle}
+                  </p>
+                  <p className="text-xs text-[#6B615A]">{t.profile.notificationsBannerDesc}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem('saath_notif_prompt_dismissed', '1');
+                    setShowNotifBanner(false);
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#6B615A] hover:bg-white cursor-pointer"
+                >
+                  {t.profile.notificationsLater}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void requestNotificationPermission().then(() => {
+                      localStorage.setItem('saath_notif_prompt_dismissed', '1');
+                      setShowNotifBanner(false);
+                    });
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] text-white text-xs font-semibold cursor-pointer"
+                >
+                  {t.profile.notificationsEnableBtn}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {activeTab === 'discover' && (
           <DiscoverView
             profiles={scoreAndRankProfiles(

@@ -1,5 +1,6 @@
 /** Bilingual match conversations with turn-taking indicators, meeting invites, Family Biodata Card, and safety nudges. */
 import React, { useEffect, useRef, useState } from 'react';
+import { ThemedSelect } from './ThemedSelect';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -616,17 +617,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <h3 className="font-display text-2xl font-semibold">
               {t.chat.reportTitlePrefix} {activeConv.profile.name}
             </h3>
-            <select
+            <ThemedSelect
               value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C7] text-sm bg-white"
-            >
-              {t.chat.reportReasons.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setReportReason(val)}
+              label={`${t.chat.reportTitlePrefix} ${activeConv.profile.name}`}
+              options={t.chat.reportReasons.map((r) => ({ value: r, label: r }))}
+            />
             <div className="flex justify-end gap-2">
               <button
                 type="button"

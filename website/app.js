@@ -107,7 +107,7 @@ const COPY = {
     dlTitle: 'तुमच्या Android फोनवर साथ (Saath) मिळवा',
     dlDesc:
       'नवीनतम सत्यापित Android APK फाईल एका टॅपमध्ये थेट डाउनलोड करा. एकदा इन्स्टॉल केल्यावर पुढील सर्व अपडेट्स जुने अ‍ॅप न काढता थेट अपडेट होतात.',
-    dlPrimaryBtn: 'नवीनतम APK डाउनलोड करा (Build #9)',
+    dlPrimaryBtn: 'नवीनतम APK डाउनलोड करा (Build #10)',
     dlAllBuildsBtn: 'सर्व बिल्ड्स पहा (GitHub)',
     dlMeta: 'पॅकेज नाव: com.saath.matrimony • आवश्यक प्रणाली: Android 8.0 (API 26) किंवा पुढील',
     dlAndroidNote:
@@ -243,7 +243,7 @@ const COPY = {
     dlTitle: 'Get Saath on your Android phone',
     dlDesc:
       'Download the latest verified Android APK file directly in one tap. Future releases update in-place without uninstalling your current app.',
-    dlPrimaryBtn: 'Download Latest APK (Build #9)',
+    dlPrimaryBtn: 'Download Latest APK (Build #10)',
     dlAllBuildsBtn: 'View All Builds on GitHub',
     dlMeta: 'Package: com.saath.matrimony • Requires Android 8.0 (API 26) or newer',
     dlAndroidNote:

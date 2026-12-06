@@ -4,6 +4,8 @@ import {
   Bookmark,
   Briefcase,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Flag,
   GraduationCap,
   Heart,
@@ -17,9 +19,11 @@ import {
 } from 'lucide-react';
 import { DietType, Profile } from '../types';
 import { useLocale } from '../i18n/LocaleContext';
+import { getSuggestedQuestions } from '../utils/matching';
 
 interface DiscoverViewProps {
   profiles: Profile[];
+  viewerProfile: Profile;
   dailyRemaining: number;
   priorityRemaining: number;
   shortlistedIds: string[];
@@ -30,6 +34,7 @@ interface DiscoverViewProps {
 
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   profiles,
+  viewerProfile,
   dailyRemaining,
   priorityRemaining,
   shortlistedIds,
@@ -37,11 +42,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   onSendInterest,
   onReportProfile,
 }) => {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [sentIds, setSentIds] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [showFullDetails, setShowFullDetails] = useState(false);
 
   const [cityFilter, setCityFilter] = useState('All');
   const [subCommunityFilter, setSubCommunityFilter] = useState('All');
@@ -94,6 +100,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   }, [profiles, passedIds, sentIds, cityFilter, subCommunityFilter, dietFilter, verifiedOnly]);
 
   const activeProfile = visibleProfiles[0];
+
+  useEffect(() => {
+    setShowFullDetails(false);
+  }, [activeProfile?.id]);
 
   const handlePass = (id: string) => {
     setPassedIds((prev) => [...prev, id]);
@@ -342,118 +352,17 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             ))}
           </div>
 
-          <div className="p-6 sm:p-8 space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
-                <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
-                  {t.discover.timelineLabel}
-                </div>
-                <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
-                  {t.enums.timeline[activeProfile.timeline]}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
-                <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
-                  {t.discover.rootsLabel}
-                </div>
-                <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
-                  {activeProfile.faith} • {activeProfile.subCommunity || activeProfile.community}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
-                <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
-                  {t.discover.dietHeightLabel}
-                </div>
-                <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
-                  {t.enums.diet[activeProfile.diet]} • {activeProfile.height}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
-                <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
-                  {t.discover.relocationLabel}
-                </div>
-                <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
-                  {t.enums.relocation[activeProfile.relocation]}
-                </div>
-              </div>
-            </div>
-
-            {/* Marathi Cultural & Family Details Grid */}
-            {(activeProfile.nativePlace ||
-              activeProfile.mamakul ||
-              activeProfile.gotra ||
-              activeProfile.rashi ||
-              activeProfile.annualIncomeRange) && (
-              <div className="p-4 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE2D6] space-y-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635]">
-                  {t.discover.culturalDetailsTitle}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs text-[#4A413B]">
-                  {activeProfile.nativePlace && (
-                    <div>
-                      <strong className="text-[#1F1A17]">{t.discover.nativePlace}:</strong>{' '}
-                      {activeProfile.nativePlace}
-                    </div>
-                  )}
-                  {activeProfile.mamakul && (
-                    <div>
-                      <strong className="text-[#1F1A17]">{t.discover.mamakul}:</strong>{' '}
-                      {activeProfile.mamakul}
-                    </div>
-                  )}
-                  {(activeProfile.gotra || activeProfile.rashi || activeProfile.nakshatra) && (
-                    <div>
-                      <strong className="text-[#1F1A17]">{t.discover.rashiNakshatra}:</strong>{' '}
-                      {[activeProfile.gotra, activeProfile.rashi, activeProfile.nakshatra]
-                        .filter(Boolean)
-                        .join(' • ')}
-                    </div>
-                  )}
-                  {activeProfile.manglik && (
-                    <div>
-                      <strong className="text-[#1F1A17]">{t.discover.manglik}:</strong>{' '}
-                      {t.enums.manglik[activeProfile.manglik]}
-                    </div>
-                  )}
-                  {activeProfile.annualIncomeRange && (
-                    <div>
-                      <strong className="text-[#1F1A17]">{t.discover.income}:</strong>{' '}
-                      {activeProfile.annualIncomeRange}
-                    </div>
-                  )}
-                  {activeProfile.familyBackground?.familyValues && (
-                    <div>
-                      <strong className="text-[#1F1A17]">{t.discover.familyValues}:</strong>{' '}
-                      {t.enums.familyValues[activeProfile.familyBackground.familyValues]}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {activeProfile.matchNote && (
-              <div className="p-4 rounded-2xl bg-[#FFF9F0] border border-[#F0DEC0] flex items-start gap-3">
-                <Sparkles className="w-4 h-4 text-[#A16207] mt-0.5 shrink-0" />
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#A16207] mb-0.5">
-                    {t.discover.matchNoteFrom} {activeProfile.name.split(' ')[0]}
-                  </div>
-                  <p className="text-sm text-[#4A413B] leading-relaxed">
-                    {activeProfile.matchNote}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="grid md:grid-cols-2 gap-6">
-              {activeProfile.photos.map((photo, index) => {
+          <div className="p-4 sm:p-8 space-y-5">
+            {/* Primary Photo + First Prompt (clean mobile-first view) */}
+            <div className="grid md:grid-cols-2 gap-5">
+              {activeProfile.photos.slice(0, showFullDetails ? undefined : 1).map((photo, index) => {
                 const isBlurred = activeProfile.privacyMode === 'Blurred Until Interest';
                 return (
                   <div
                     key={photo.id}
                     className="group relative rounded-2xl overflow-hidden border border-[#EAE2D6] bg-[#FAF7F2]"
                   >
-                    <div className="aspect-[4/4.5] relative overflow-hidden">
+                    <div className="aspect-[4/4.2] relative overflow-hidden">
                       <img
                         src={photo.url}
                         alt={photo.caption}
@@ -487,12 +396,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     </div>
 
                     {activeProfile.prompts[index] && (
-                      <div className="p-5 bg-white border-t border-[#EAE2D6]">
+                      <div className="p-4 sm:p-5 bg-white border-t border-[#EAE2D6]">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
                           {t.enums.promptCategory[activeProfile.prompts[index].category]} •{' '}
                           {activeProfile.prompts[index].question}
                         </div>
-                        <p className="text-sm text-[#1F1A17] leading-relaxed mb-4">
+                        <p className="text-sm text-[#1F1A17] leading-relaxed mb-3">
                           “{activeProfile.prompts[index].answer}”
                         </p>
                         <button
@@ -512,43 +421,189 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   </div>
                 );
               })}
+
+              {!showFullDetails && activeProfile.prompts[0] && activeProfile.photos.length === 1 && (
+                <div className="p-5 rounded-2xl border border-[#EAE2D6] bg-[#FAF7F2] flex flex-col justify-center">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
+                    {t.enums.promptCategory[activeProfile.prompts[0].category]} •{' '}
+                    {activeProfile.prompts[0].question}
+                  </div>
+                  <p className="text-base text-[#1F1A17] leading-relaxed mb-4">
+                    “{activeProfile.prompts[0].answer}”
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openInterestModal(
+                        activeProfile,
+                        `${t.discover.promptPrefix} "${activeProfile.prompts[0].question}"`
+                      )
+                    }
+                    className="text-xs font-semibold text-[#8B2635] hover:underline flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Heart className="w-3.5 h-3.5" /> {t.discover.replyPromptFull}
+                  </button>
+                </div>
+              )}
             </div>
 
-            {activeProfile.prompts.slice(activeProfile.photos.length).map((prompt) => (
-              <div
-                key={prompt.id}
-                className="p-5 rounded-2xl border border-[#EAE2D6] bg-[#FAF7F2]"
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
-                  {t.enums.promptCategory[prompt.category]} • {prompt.question}
-                </div>
-                <p className="text-base text-[#1F1A17] leading-relaxed mb-3">“{prompt.answer}”</p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openInterestModal(activeProfile, `${t.discover.promptPrefix} "${prompt.question}"`)
-                  }
-                  className="text-xs font-semibold text-[#8B2635] hover:underline flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Heart className="w-3.5 h-3.5" /> {t.discover.replyPromptShort}
-                </button>
-              </div>
-            ))}
+            {/* Progressive Disclosure Toggle */}
+            <button
+              type="button"
+              onClick={() => setShowFullDetails((v) => !v)}
+              className="w-full py-2.5 px-4 rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] hover:bg-[#F4EFE6] text-xs font-semibold text-[#1F1A17] flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              {showFullDetails ? (
+                <>
+                  {t.discover.hideFullDetails} <ChevronUp className="w-4 h-4" />
+                </>
+              ) : (
+                <>
+                  {t.discover.showFullDetails} <ChevronDown className="w-4 h-4" />
+                </>
+              )}
+            </button>
 
-            {activeProfile.familyTake && (
-              <div className="p-5 rounded-2xl bg-[#F4EFE6] border border-[#E4D9C8] flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-full bg-[#8B2635]/10 text-[#8B2635] flex items-center justify-center shrink-0">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-[#1F1A17]">
-                    {t.discover.familyTakeTitle} • {activeProfile.familyTake.authorName} (
-                    {activeProfile.familyTake.relation})
+            {showFullDetails && (
+              <div className="space-y-5 pt-1">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
+                    <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
+                      {t.discover.timelineLabel}
+                    </div>
+                    <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
+                      {t.enums.timeline[activeProfile.timeline]}
+                    </div>
                   </div>
-                  <p className="text-sm text-[#4A413B] italic mt-1">
-                    “{activeProfile.familyTake.quote}”
-                  </p>
+                  <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
+                    <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
+                      {t.discover.rootsLabel}
+                    </div>
+                    <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
+                      {activeProfile.faith} • {activeProfile.subCommunity || activeProfile.community}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
+                    <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
+                      {t.discover.dietHeightLabel}
+                    </div>
+                    <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
+                      {t.enums.diet[activeProfile.diet]} • {activeProfile.height}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D6]">
+                    <div className="text-[11px] uppercase text-[#6B615A] font-semibold">
+                      {t.discover.relocationLabel}
+                    </div>
+                    <div className="text-sm font-semibold text-[#1F1A17] mt-0.5">
+                      {t.enums.relocation[activeProfile.relocation]}
+                    </div>
+                  </div>
                 </div>
+
+                {(activeProfile.nativePlace ||
+                  activeProfile.mamakul ||
+                  activeProfile.gotra ||
+                  activeProfile.rashi ||
+                  activeProfile.annualIncomeRange) && (
+                  <div className="p-4 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE2D6] space-y-2.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635]">
+                      {t.discover.culturalDetailsTitle}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs text-[#4A413B]">
+                      {activeProfile.nativePlace && (
+                        <div>
+                          <strong className="text-[#1F1A17]">{t.discover.nativePlace}:</strong>{' '}
+                          {activeProfile.nativePlace}
+                        </div>
+                      )}
+                      {activeProfile.mamakul && (
+                        <div>
+                          <strong className="text-[#1F1A17]">{t.discover.mamakul}:</strong>{' '}
+                          {activeProfile.mamakul}
+                        </div>
+                      )}
+                      {(activeProfile.gotra || activeProfile.rashi || activeProfile.nakshatra) && (
+                        <div>
+                          <strong className="text-[#1F1A17]">{t.discover.rashiNakshatra}:</strong>{' '}
+                          {[activeProfile.gotra, activeProfile.rashi, activeProfile.nakshatra]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </div>
+                      )}
+                      {activeProfile.manglik && (
+                        <div>
+                          <strong className="text-[#1F1A17]">{t.discover.manglik}:</strong>{' '}
+                          {t.enums.manglik[activeProfile.manglik]}
+                        </div>
+                      )}
+                      {activeProfile.annualIncomeRange && (
+                        <div>
+                          <strong className="text-[#1F1A17]">{t.discover.income}:</strong>{' '}
+                          {activeProfile.annualIncomeRange}
+                        </div>
+                      )}
+                      {activeProfile.familyBackground?.familyValues && (
+                        <div>
+                          <strong className="text-[#1F1A17]">{t.discover.familyValues}:</strong>{' '}
+                          {t.enums.familyValues[activeProfile.familyBackground.familyValues]}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activeProfile.matchNote && (
+                  <div className="p-4 rounded-2xl bg-[#FFF9F0] border border-[#F0DEC0] flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-[#A16207] mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#A16207] mb-0.5">
+                        {t.discover.matchNoteFrom} {activeProfile.name.split(' ')[0]}
+                      </div>
+                      <p className="text-sm text-[#4A413B] leading-relaxed">
+                        {activeProfile.matchNote}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {activeProfile.prompts.slice(activeProfile.photos.length).map((prompt) => (
+                  <div
+                    key={prompt.id}
+                    className="p-5 rounded-2xl border border-[#EAE2D6] bg-[#FAF7F2]"
+                  >
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2635] mb-1.5">
+                      {t.enums.promptCategory[prompt.category]} • {prompt.question}
+                    </div>
+                    <p className="text-base text-[#1F1A17] leading-relaxed mb-3">“{prompt.answer}”</p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openInterestModal(activeProfile, `${t.discover.promptPrefix} "${prompt.question}"`)
+                      }
+                      className="text-xs font-semibold text-[#8B2635] hover:underline flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Heart className="w-3.5 h-3.5" /> {t.discover.replyPromptShort}
+                    </button>
+                  </div>
+                ))}
+
+                {activeProfile.familyTake && (
+                  <div className="p-5 rounded-2xl bg-[#F4EFE6] border border-[#E4D9C8] flex items-start gap-3.5">
+                    <div className="w-9 h-9 rounded-full bg-[#8B2635]/10 text-[#8B2635] flex items-center justify-center shrink-0">
+                      <Users className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold text-[#1F1A17]">
+                        {t.discover.familyTakeTitle} • {activeProfile.familyTake.authorName} (
+                        {activeProfile.familyTake.relation})
+                      </div>
+                      <p className="text-sm text-[#4A413B] italic mt-1">
+                        “{activeProfile.familyTake.quote}”
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -610,20 +665,33 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </div>
 
             <div>
-              <div className="text-xs font-semibold text-[#6B615A] mb-2 flex items-center gap-1.5">
+              <div className="text-xs font-semibold text-[#6B615A] mb-1 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#8B2635]" /> {t.discover.convoStartersHeading}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {interestModal.profile.convoStarters.map((starter) => (
-                  <button
-                    key={starter}
-                    type="button"
-                    onClick={() => setNoteText(starter + ' — ')}
-                    className="text-left text-xs px-3 py-1.5 rounded-full bg-[#F4EFE6] hover:bg-[#EAE2D6] text-[#1F1A17] transition cursor-pointer"
-                  >
-                    {starter}
-                  </button>
-                ))}
+              <p className="text-[11px] text-[#6B615A] mb-2">{t.discover.tapQuestionHint}</p>
+              <div className="grid gap-2 max-h-40 overflow-y-auto pr-0.5">
+                {getSuggestedQuestions(
+                  interestModal.profile,
+                  viewerProfile,
+                  interestModal.anchoredTarget,
+                  locale
+                ).map((starter) => {
+                  const isSelected = noteText.trim() === starter.trim();
+                  return (
+                    <button
+                      key={starter}
+                      type="button"
+                      onClick={() => setNoteText(starter)}
+                      className={`w-full text-left text-xs px-3.5 py-2.5 rounded-xl border transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#8B2635]/10 border-[#8B2635] text-[#8B2635] font-semibold'
+                          : 'bg-[#FAF7F2] border-[#EAE2D6] hover:bg-[#F4EFE6] text-[#1F1A17]'
+                      }`}
+                    >
+                      {starter}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

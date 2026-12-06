@@ -119,6 +119,7 @@ export interface Conversation {
 
 export interface PartnerPreferences {
   ageRange: [number, number];
+  lookingFor?: 'Woman' | 'Man' | 'Any';
   cities: string[];
   faiths: string[];
   subCommunities?: string[];

@@ -18,6 +18,7 @@ import {
   localizeInterest,
   localizeProfile,
 } from './data/mockData';
+import { scoreAndRankProfiles } from './utils/matching';
 import { Conversation, InterestItem, Profile, UserAccount } from './types';
 import { useLocale } from './i18n/LocaleContext';
 import { LanguageToggle } from './components/LanguageToggle';
@@ -309,7 +310,13 @@ export function App() {
       <main className="flex-1 pb-20 md:pb-10">
         {activeTab === 'discover' && (
           <DiscoverView
-            profiles={localizedProfiles}
+            profiles={scoreAndRankProfiles(
+              localizedProfiles,
+              localizedAccount.profile,
+              localizedAccount.preferences,
+              locale
+            )}
+            viewerProfile={localizedAccount.profile}
             dailyRemaining={localizedAccount.dailyIntrosRemaining}
             priorityRemaining={localizedAccount.priorityNotesRemaining}
             shortlistedIds={shortlistedIds}

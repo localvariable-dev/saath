@@ -1,0 +1,19 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "saath-site",
+  "compatibility_date": "2026-04-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {
+      "pattern": "marathishaadi.online/*",
+      "zone_name": "marathishaadi.online"
+    },
+    {
+      "pattern": "www.marathishaadi.online/*",
+      "zone_name": "marathishaadi.online"
+    }
+  ]
+}

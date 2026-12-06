@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="mr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>साथ (Saath) : मराठी संवेदनशील विवाह मंच व Android अ‍ॅप</title>
+    <meta
+      name="description"
+      content="साथ (Saath) हे केवळ वरवरच्या स्वाइपऐवजी विचार, मूल्ये, मराठी मुळे आणि कौटुंबिक सुसंवादावर आधारित आधुनिक विवाह अ‍ॅप आहे. Android APK डाउनलोड करा."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content" data-i18n="skipToContent">मुख्य मजकुरावर जा</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand-link" aria-label="Saath Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+              ></path>
+              <path
+                d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"
+              ></path>
+              <path d="m18 15-2-2"></path>
+              <path d="m15 18-2-2"></path>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong data-i18n="brandName">साथ (Saath)</strong>
+            <small data-i18n="brandSub">मराठी विवाह मंच</small>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Primary navigation">
+          <a href="#philosophy" data-i18n="navPhilosophy">विचारसरणी</a>
+          <a href="#marathi-roots" data-i18n="navFeatures">मराठी वैशिष्ट्ये</a>
+          <a href="#download" data-i18n="navDownload">अ‍ॅप डाउनलोड</a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Language switch">
+            <button type="button" class="lang-btn is-active" data-lang="mr">मराठी</button>
+            <button type="button" class="lang-btn" data-lang="en">English</button>
+          </div>
+          <a href="#download" class="btn btn-primary btn-sm" data-i18n="headerCta">APK मिळवा</a>
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            class="mobile-menu-btn"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+            aria-label="Open navigation menu"
+            data-i18n-aria="menuOpenLabel"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="#philosophy" data-i18n="navPhilosophy">विचारसरणी</a>
+        <a href="#marathi-roots" data-i18n="navFeatures">मराठी वैशिष्ट्ये</a>
+        <a href="#download" data-i18n="navDownload">अ‍ॅप डाउनलोड</a>
+      </nav>
+      <div class="paithani-border" aria-hidden="true"></div>
+    </header>
+
+    <main id="main-content">
+      <!-- HERO SECTION: Editorial Left + Live Interactive Android Phone Frame Right -->
+      <section id="top" class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="hero-kicker" data-i18n="heroKicker">कमी धावपळ. अधिक सुसंवाद.</p>
+            <h1 data-i18n="heroTitle">केवळ स्वाइप नाही, तर नात्याची विचारपूर्वक सुरुवात.</h1>
+            <p class="hero-lead" data-i18n="heroLead">
+              साथ (Saath) हे आधुनिक मराठी व्यक्ती आणि कुटुंबांसाठी तयार केलेले विवाह अ‍ॅप आहे. दररोज मर्यादित निवडक स्थळे, थेट प्रश्नोत्तरांवर आधारित प्रस्ताव, WhatsApp पारिवारिक बायोडेटा कार्ड आणि स्पष्ट पाळीवर चालणारा संवाद.
+            </p>
+
+            <div class="hero-cta-row">
+              <a
+                href="https://dl.marathishaadi.online/saath-app.apk"
+                download="saath-app.apk"
+                class="btn btn-primary btn-lg"
+                data-i18n="heroDownloadBtn"
+              >
+                Android अ‍ॅप डाउनलोड करा
+              </a>
+              <a href="#preview" class="btn btn-outline btn-lg" data-i18n="heroPreviewBtn">
+                अ‍ॅप आतून कसे दिसते पहा
+              </a>
+            </div>
+
+            <dl class="hero-meta">
+              <div>
+                <dt data-i18n="metaPlatformLabel">प्लॅटफॉर्म</dt>
+                <dd data-i18n="metaPlatformValue">Android 8.0+ (v1.0)</dd>
+              </div>
+              <div>
+                <dt data-i18n="metaLangLabel">भाषा</dt>
+                <dd data-i18n="metaLangValue">मराठी व English</dd>
+              </div>
+              <div>
+                <dt data-i18n="metaPrivacyLabel">प्रस्ताव वाचन</dt>
+                <dd data-i18n="metaPrivacyValue">नेहमी मोफत व स्पष्ट</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Interactive Android Phone Frame -->
+          <div id="preview" class="hero-device-col">
+            <div class="screen-switcher" role="tablist" aria-label="App screen preview">
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="preview-tab is-active"
+                data-screen="discover"
+                data-i18n="tabDiscover"
+              >
+                निवडक स्थळे
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="preview-tab"
+                data-screen="biodata"
+                data-i18n="tabBiodata"
+              >
+                बायोडेटा कार्ड
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="preview-tab"
+                data-screen="chat"
+                data-i18n="tabChat"
+              >
+                संवाद व पाळी
+              </button>
+            </div>
+
+            <div class="android-frame" aria-label="Android app screen mockup">
+              <div class="android-speaker" aria-hidden="true"></div>
+              <div class="android-camera" aria-hidden="true"></div>
+              <div class="android-screen">
+                <div class="app-topbar">
+                  <span class="app-topbar-brand" data-i18n="phoneBrand">साथ</span>
+                  <span class="app-topbar-note" data-i18n="phoneTopPill">नमुना प्रिव्ह्यू</span>
+                </div>
+
+                <!-- Screen 1: Discover Card -->
+                <div class="phone-pane is-active" data-pane="discover">
+                  <div class="mock-card">
+                    <div class="mock-profile-head">
+                      <div class="mock-avatar" aria-hidden="true">अ</div>
+                      <div>
+                        <strong data-i18n="mockProfileName">अन्विता देशमुख, २७</strong>
+                        <span data-i18n="mockProfileMeta">UX डिझायनर, पुणे (मूळ: सातारा)</span>
+                      </div>
+                    </div>
+                    <div class="mock-tags">
+                      <span data-i18n="mockTag1">शाकाहारी</span>
+                      <span data-i18n="mockTag2">१ वर्षात विवाह</span>
+                      <span data-i18n="mockTag3">ओळख सत्यापित</span>
+                    </div>
+                    <div class="mock-prompt-box">
+                      <p class="mock-prompt-q" data-i18n="mockPromptQ">
+                        रविवारची सकाळ कशी असावी असे वाटते?
+                      </p>
+                      <p class="mock-prompt-a" data-i18n="mockPromptA">
+                        “सकाळी सिंहगड रोडवर चालणे, गरमागरम पोहे आणि नंतर कुटुंबासोबत निवांत गप्पा.”
+                      </p>
+                    </div>
+                    <div class="mock-actions">
+                      <button type="button" class="mock-btn-muted" data-mock-action="pass" data-i18n="mockPass">
+                        पुढे चला
+                      </button>
+                      <button type="button" class="mock-btn-primary" data-mock-action="invite" data-i18n="mockInvite">
+                        संदेशासह प्रस्ताव पाठवा
+                      </button>
+                    </div>
+                    <p id="mock-discover-status" class="mock-demo-feedback" aria-live="polite" hidden></p>
+                  </div>
+                </div>
+
+                <!-- Screen 2: WhatsApp Family Biodata -->
+                <div class="phone-pane" data-pane="biodata">
+                  <div class="mock-card">
+                    <p class="mock-section-label" data-i18n="mockBioLabel">पारिवारिक बायोडेटा सारांश (नमुना)</p>
+                    <ul class="mock-bio-list">
+                      <li><strong data-i18n="mockBio1K">शिक्षण:</strong> <span data-i18n="mockBio1V">M.Des, पुणे विद्यापीठ</span></li>
+                      <li><strong data-i18n="mockBio2K">मूळ गाव:</strong> <span data-i18n="mockBio2V">वाई, सातारा</span></li>
+                      <li><strong data-i18n="mockBio3K">मामाकुल:</strong> <span data-i18n="mockBio3V">निंबाळकर (फलटण)</span></li>
+                      <li><strong data-i18n="mockBio4K">राशी / मंगळ:</strong> <span data-i18n="mockBio4V">वृषभ, सौम्य / नाही</span></li>
+                      <li><strong data-i18n="mockBio5K">कौटुंबिक माहिती:</strong> <span data-i18n="mockBio5V">वडील निवृत्त अभियंता, आई शिक्षिका</span></li>
+                    </ul>
+                    <button type="button" class="mock-wa-btn" data-mock-action="whatsapp" data-i18n="mockWaBtn">
+                      WhatsApp वर शेअर करा
+                    </button>
+                    <p id="mock-bio-status" class="mock-demo-feedback" aria-live="polite" hidden></p>
+                    <p class="mock-privacy-foot" data-i18n="mockBioPrivacy">
+                      खाजगी चॅट आणि फोन नंबर या कार्डमध्ये समाविष्ट नसतात.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Screen 3: Turn-taking Chat -->
+                <div class="phone-pane" data-pane="chat">
+                  <div class="mock-card mock-chat-card">
+                    <div class="mock-turn-banner" data-i18n="mockTurnBanner">
+                      आता तुमची पाळी आहे: संवादाचा ओघ सुरू ठेवा
+                    </div>
+                    <div class="mock-bubble them" data-i18n="mockChat1">
+                      नमस्कार! पुण्यातील तुमच्या आवडत्या कॉफी ठिकाणाबद्दल वाचले. वैशाली अजूनही आवडते का?
+                    </div>
+                    <div class="mock-bubble me" data-i18n="mockChat2">
+                      हो नक्कीच! शनिवार सकाळी प्रभात रोडवरही एक छान कॅफे आहे.
+                    </div>
+                    <div class="mock-meeting-box">
+                      <strong data-i18n="mockMeetTitle">भेटीचा प्रस्ताव: कॉफी</strong>
+                      <span data-i18n="mockMeetMeta">शनिवार, सकाळी ११:०० वा., एफ.सी. रोड, पुणे</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHILOSOPHY SECTION: Editorial Asymmetric Band -->
+      <section id="philosophy" class="editorial-band">
+        <div class="container editorial-grid">
+          <div class="editorial-lead">
+            <h2 data-i18n="philTitle">काही वेगळे का गरजेचे होते?</h2>
+            <p data-i18n="philDesc">
+              पारंपरिक विवाह वेबसाइटवर अनोळखी फॉर्मची गर्दी असते, तर डेटिंग अ‍ॅप्सवर फक्त वरवरचे स्वाइपिंग. साथ या दोघांमधील सुवर्णमध्य साधते.
+            </p>
+          </div>
+          <ol class="principle-list">
+            <li>
+              <h3 data-i18n="p1Title">विशिष्ट संदर्भावर आधारित प्रस्ताव</h3>
+              <p data-i18n="p1Desc">
+                नुसते 'Hi' पाठवण्याऐवजी समोरच्या व्यक्तीच्या फोटोवर किंवा उत्तरावर आधारित विचारपूर्वक प्रश्न जोडूनच प्रस्ताव पाठवला जातो.
+              </p>
+            </li>
+            <li>
+              <h3 data-i18n="p2Title">दररोज मर्यादित, पारखलेली स्थळे</h3>
+              <p data-i18n="p2Desc">
+                हजारो प्रोफाइल्स स्क्रोल करण्याचा थकवा टाळण्यासाठी दररोज ६ ते १५ उच्च-जुळणी असलेली स्थळे क्रमवारीने दाखवली जातात.
+              </p>
+            </li>
+            <li>
+              <h3 data-i18n="p3Title">आदरपूर्वक संवाद व स्पष्ट पाळी</h3>
+              <p data-i18n="p3Desc">
+                कोणाची पाळी आहे हे स्पष्ट दिसते, भेट किंवा कौटुंबिक कॉल ठरवण्याची सोय आहे, आणि पुढे जायचे नसल्यास आदरपूर्वक निरोप घेता येतो.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- MARATHI ROOTS & PRIVACY: Varied 2-part Showcase -->
+      <section id="marathi-roots" class="roots-section">
+        <div class="container roots-grid">
+          <div class="roots-copy">
+            <h2 data-i18n="rootsTitle">मराठी संस्कृती आणि आधुनिक गोपनीयतेचा संगम</h2>
+            <p data-i18n="rootsLead">
+              कुटुंबाचा सहभाग आणि स्वतःची गोपनीयता एकाच वेळी जपता येते. प्रोफाइल स्वत:साठी असो किंवा पालकांनी तयार केलेले, प्रत्येक गोष्ट स्पष्टपणे मांडली जाते.
+            </p>
+            <ul class="roots-checklist">
+              <li data-i18n="r1">संपूर्ण मराठी (देवनागरी) व English इंटरफेस, एका टॅपमध्ये बदलता येणारी भाषा.</li>
+              <li data-i18n="r3">WhatsApp पारिवारिक बायोडेटा कार्ड: आई-वडिलांसोबत थेट WhatsApp वर शेअर करण्याची सोय.</li>
+              <li data-i18n="r4">फोटो गोपनीयता: परस्पर पसंती होईपर्यंत फोटो धूसर (Blur) ठेवण्याचा किंवा खाजगी ठेवण्याचा पर्याय.</li>
+              <li data-i18n="r2">ऐच्छिक पारंपरिक तपशील: मूळ गाव, मामाकुल, पोटजात, गोत्र, राशी, नक्षत्र आणि मंगळ.</li>
+            </ul>
+          </div>
+
+          <aside class="biodata-sample-panel" aria-label="Sample WhatsApp biodata preview">
+            <div class="panel-header">
+              <strong data-i18n="samplePanelTitle">सुरक्षा आणि नियंत्रण</strong>
+              <span data-i18n="samplePanelTag">प्रोफाइल सेटिंग्ज</span>
+            </div>
+            <div class="privacy-modes">
+              <div class="privacy-item">
+                <h3 data-i18n="pm1Title">ओळखपत्र सत्यापित सदस्यांसाठी खुले</h3>
+                <p data-i18n="pm1Desc">फक्त पडताळणी पूर्ण झालेल्या सदस्यांनाच तुमचे संपूर्ण प्रोफाइल दिसते.</p>
+              </div>
+              <div class="privacy-item">
+                <h3 data-i18n="pm2Title">परस्पर पसंतीपर्यंत फोटो धूसर</h3>
+                <p data-i18n="pm2Desc">प्रस्ताव स्वीकारल्याशिवाय तुमचे फोटो स्पष्ट दाखवले जात नाहीत.</p>
+              </div>
+              <div class="privacy-item">
+                <h3 data-i18n="pm3Title">खाजगी मोड (शोध परिणामांतून लपवलेले)</h3>
+                <p data-i18n="pm3Desc">तुम्ही ज्यांना स्वतःहून प्रस्ताव पाठवाल फक्त त्यांनाच प्रोफाइल दिसते.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- DOWNLOAD & INSTALL SECTION -->
+      <section id="download" class="download-section">
+        <div class="container download-grid">
+          <div class="download-card-main">
+            <h2 data-i18n="dlTitle">तुमच्या Android फोनवर साथ (Saath) मिळवा</h2>
+            <p data-i18n="dlDesc">
+              नवीनतम सत्यापित Android APK फाईल एका टॅपमध्ये थेट डाउनलोड करा. एकदा इन्स्टॉल केल्यावर पुढील सर्व अपडेट्स जुने अ‍ॅप न काढता थेट अपडेट होतात.
+            </p>
+            <div class="dl-actions">
+              <a
+                href="https://dl.marathishaadi.online/saath-app.apk"
+                download="saath-app.apk"
+                class="btn btn-gold btn-lg"
+                data-i18n="dlPrimaryBtn"
+              >
+                नवीनतम APK डाउनलोड करा (Build #9)
+              </a>
+            </div>
+            <p class="dl-package-meta" data-i18n="dlMeta">
+              पॅकेज नाव: com.saath.matrimony • आवश्यक प्रणाली: Android 8.0 (API 26) किंवा पुढील
+            </p>
+            <div class="dl-verify-box">
+              <p class="dl-android-note" data-i18n="dlAndroidNote">
+                टीप: Play Store बाहेरील प्रत्येक थेट APK साठी Chrome "File might be harmful" असा नेहमीचा संदेश दाखवते — डाउनलोड सुरू ठेवण्यासाठी "Download anyway" वर टॅप करा.
+              </p>
+              <p class="dl-sha-row">
+                <span data-i18n="dlShaLabel">SHA-256 पडताळणी:</span>
+                <code>70cce9ca17cf2116d6628a58459fc8b276633c9f08aa15119b464b921b4934c3</code>
+              </p>
+            </div>
+          </div>
+
+          <div class="install-steps-box">
+            <h3 data-i18n="installTitle">फोनवर APK इन्स्टॉल कसे करावे?</h3>
+            <ol class="install-steps">
+              <li data-i18n="step1">
+                वरील डाउनलोड बटणावर टॅप करून <code>saath-app.apk</code> थेट तुमच्या फोनवर डाउनलोड करा.
+              </li>
+              <li data-i18n="step2">
+                <code>saath-app.apk</code> फाईल उघडा. Android ने विचारल्यास ब्राउझर किंवा फाइल मॅनेजरला <strong>Install unknown apps</strong> ची परवानगी द्या.
+              </li>
+              <li data-i18n="step3">
+                इन्स्टॉल झाल्यावर अ‍ॅप उघडा, भाषा (मराठी किंवा English) निवडा आणि ३ मिनिटांत तुमचे प्रोफाइल तयार करा.
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRODUCT-SPECIFIC FAQ ACCORDION -->
+      <section id="faq" class="faq-section">
+        <div class="container faq-wrap">
+          <h2 data-i18n="faqTitle">अ‍ॅपबद्दल नेहमी विचारले जाणारे प्रश्न</h2>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary data-i18n="faq1Q">आलेले प्रस्ताव पाहण्यासाठी पैसे भरावे लागतात का?</summary>
+              <p data-i18n="faq1A">
+                नाही. साथमध्ये तुम्हाला आलेला प्रत्येक प्रस्ताव वाचणे आणि संवाद सुरू करणे नेहमीच मोफत आहे. आम्ही फक्त अचूक मराठी फिल्टर्स आणि जास्त दैनंदिन मर्यादेसाठी शुल्क घेतो.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq2Q">पालक किंवा भावंडे माझ्या वतीने प्रोफाइल पाहू शकतात का?</summary>
+              <p data-i18n="faq2A">
+                होय. प्रोफाइल कोणी तयार केले आहे (स्वतः, आई-वडील किंवा भावंडे) हे स्पष्ट दाखवले जाते. तसेच स्टार्टर आणि प्लस प्लॅनमध्ये कुटुंबासाठी सह-व्यवस्थापक निमंत्रण आणि WhatsApp बायोडेटा शेअरची सोय आहे.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq3Q">नवीन APK आवृत्ती इन्स्टॉल करताना जुने अ‍ॅप काढावे लागते का?</summary>
+              <p data-i18n="faq3A">
+                नवीन बिल्ड्स एकाच प्रमाणित सायनिंग कीने साइन केलेले आहेत, त्यामुळे पुढील सर्व नवीन आवृत्त्या जुने अ‍ॅप अनइन्स्टॉल न करता थेट अपडेट होतात.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq4Q">माझे फोटो व फोन नंबर सुरक्षित राहतील का?</summary>
+              <p data-i18n="faq4A">
+                तुमचा फोन नंबर व ईमेल कधीही सार्वजनिक दाखवला जात नाही. तुम्ही तुमचे फोटो परस्पर पसंती होईपर्यंत धूसर (Blur) ठेवू शकता किंवा प्रोफाइल फक्त तुम्ही निवडलेल्या सदस्यांपुरते मर्यादित ठेवू शकता.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong data-i18n="brandName">साथ (Saath)</strong>
+          <p data-i18n="footerTagline">विचार, मूल्ये आणि कौटुंबिक सुसंवादावर आधारित आधुनिक मराठी विवाह मंच.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#philosophy" data-i18n="navPhilosophy">विचारसरणी</a>
+          <a href="#marathi-roots" data-i18n="navFeatures">मराठी वैशिष्ट्ये</a>
+          <a href="#download" data-i18n="navDownload">अ‍ॅप डाउनलोड</a>
+          <a href="https://github.com/localvariable-dev/saath" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -251,7 +251,7 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
+    <div className="min-h-screen bg-[#FAF7F2] flex flex-col overflow-x-hidden w-full">
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#EAE2D6]">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <button
@@ -307,7 +307,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="flex-1 pb-20 md:pb-10">
+      <main className="flex-1 min-w-0 w-full pb-20 md:pb-10">
         {activeTab === 'discover' && (
           <DiscoverView
             profiles={scoreAndRankProfiles(

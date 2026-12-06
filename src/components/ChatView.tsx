@@ -42,6 +42,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const { t } = useLocale();
   const [selectedId, setSelectedId] = useState<string>(conversations[0]?.id ?? '');
   const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [showStarters, setShowStarters] = useState(false);
   const [draft, setDraft] = useState('');
   const [nudgeWarning, setNudgeWarning] = useState<string | null>(null);
 
@@ -112,10 +113,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-6">
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#EAE2D6] shadow-xs overflow-hidden grid md:grid-cols-[300px_1fr] h-[calc(100dvh-8.75rem)] md:h-[640px]">
+    <div className="w-full max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-6 overflow-x-hidden">
+      <div className="w-full bg-white rounded-2xl sm:rounded-3xl border border-[#EAE2D6] shadow-xs overflow-hidden grid grid-cols-1 md:grid-cols-[300px_1fr] h-[calc(100dvh-8.75rem)] md:h-[640px]">
         <div
-          className={`border-r border-[#EAE2D6] bg-[#FAF7F2]/60 flex-col min-h-0 ${
+          className={`min-w-0 w-full border-r border-[#EAE2D6] bg-[#FAF7F2]/60 flex-col min-h-0 ${
             mobileShowThread ? 'hidden md:flex' : 'flex'
           }`}
         >
@@ -180,87 +181,91 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
         {activeConv && (
           <div
-            className={`flex-col h-full min-h-0 ${
+            className={`min-w-0 w-full flex-col h-full min-h-0 ${
               mobileShowThread ? 'flex' : 'hidden md:flex'
             }`}
           >
-            <div className="px-3 py-2.5 sm:p-4 sm:px-6 border-b border-[#EAE2D6] flex flex-wrap items-center justify-between gap-2 bg-white shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setMobileShowThread(false)}
-                  aria-label={t.chat.backToChats}
-                  className="md:hidden p-1.5 -ml-1 rounded-xl text-[#1F1A17] hover:bg-[#F4EFE6] cursor-pointer shrink-0"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-                <img
-                  src={activeConv.profile.photos[0]?.url}
-                  alt={activeConv.profile.name}
-                  className="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-semibold text-sm sm:text-base text-[#1F1A17] truncate">
-                      {activeConv.profile.name}
-                    </h3>
-                    {activeConv.profile.verifiedId && (
-                      <CheckCircle2 className="w-4 h-4 text-[#2E6F40] shrink-0" />
-                    )}
+            <div className="px-3 py-2.5 sm:p-4 sm:px-6 border-b border-[#EAE2D6] flex flex-col gap-2 bg-white shrink-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowThread(false)}
+                    aria-label={t.chat.backToChats}
+                    className="md:hidden p-1.5 -ml-1 rounded-xl text-[#1F1A17] hover:bg-[#F4EFE6] cursor-pointer shrink-0"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <img
+                    src={activeConv.profile.photos[0]?.url}
+                    alt={activeConv.profile.name}
+                    className="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="font-semibold text-sm sm:text-base text-[#1F1A17] truncate">
+                        {activeConv.profile.name}
+                      </h3>
+                      {activeConv.profile.verifiedId && (
+                        <CheckCircle2 className="w-4 h-4 text-[#2E6F40] shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-[#6B615A] truncate">
+                      {activeConv.profile.profession} • {activeConv.profile.city}
+                    </p>
                   </div>
-                  <p className="text-[11px] sm:text-xs text-[#6B615A] truncate">
-                    {activeConv.profile.profession} • {activeConv.profile.city}
-                  </p>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowCloseModal(true)}
+                    title={t.chat.closeChatTooltip}
+                    aria-label={t.chat.closeChatTooltip}
+                    className="p-1.5 sm:p-2 rounded-xl border border-[#DFD6C7] text-[#6B615A] hover:text-[#1F1A17] cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(true)}
+                    title={t.chat.reportUserTooltip}
+                    aria-label={t.chat.reportUserTooltip}
+                    className="p-1.5 sm:p-2 rounded-xl border border-[#DFD6C7] text-[#6B615A] hover:text-[#B42318] cursor-pointer"
+                  >
+                    <Flag className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setShowPlanner(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D6] text-[11px] sm:text-xs font-semibold text-[#1F1A17] flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D6] text-[11px] sm:text-xs font-semibold text-[#1F1A17] flex items-center gap-1 cursor-pointer"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-[#8B2635]" /> {t.chat.planMeetCall}
+                  <Calendar className="w-3.5 h-3.5 text-[#8B2635] shrink-0" /> {t.chat.planMeetCall}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowFamilyCard(true)}
-                  className="px-2.5 py-1.5 rounded-xl border border-[#DFD6C7] hover:bg-[#FAF7F2] text-[11px] sm:text-xs font-semibold text-[#1F1A17] flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-[#DFD6C7] hover:bg-[#FAF7F2] text-[11px] sm:text-xs font-semibold text-[#1F1A17] flex items-center gap-1 cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5" /> {t.chat.familyBiodataCard}
+                  <Share2 className="w-3.5 h-3.5 shrink-0" /> {t.chat.familyBiodataCard}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowWeMet(true)}
                   title={t.chat.weMet}
-                  className="px-2.5 py-1.5 rounded-xl border border-[#DFD6C7] hover:bg-[#FAF7F2] text-[11px] sm:text-xs font-semibold text-[#2E6F40] flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-[#DFD6C7] hover:bg-[#FAF7F2] text-[11px] sm:text-xs font-semibold text-[#2E6F40] flex items-center gap-1 cursor-pointer"
                 >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t.chat.weMet}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowCloseModal(true)}
-                  title={t.chat.closeChatTooltip}
-                  aria-label={t.chat.closeChatTooltip}
-                  className="p-1.5 sm:p-2 rounded-xl border border-[#DFD6C7] text-[#6B615A] hover:text-[#1F1A17] cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowReportModal(true)}
-                  title={t.chat.reportUserTooltip}
-                  aria-label={t.chat.reportUserTooltip}
-                  className="p-1.5 sm:p-2 rounded-xl border border-[#DFD6C7] text-[#6B615A] hover:text-[#B42318] cursor-pointer shrink-0"
-                >
-                  <Flag className="w-4 h-4" />
+                  <UserCheck className="w-3.5 h-3.5 shrink-0" /> {t.chat.weMet}
                 </button>
               </div>
             </div>
 
-            <div className="px-3.5 sm:px-6 py-2 bg-[#FAF7F2] border-b border-[#EAE2D6] text-[11px] sm:text-xs text-[#6B615A] flex items-center justify-between gap-2 shrink-0">
-              <span className="truncate">
+            <div className="px-3.5 sm:px-6 py-2 bg-[#FAF7F2] border-b border-[#EAE2D6] text-[11px] sm:text-xs text-[#6B615A] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+              <span className="break-words min-w-0">
                 <strong className="text-[#8B2635]">{t.chat.contextPrefix}</strong>{' '}
                 {activeConv.anchoredContext}
               </span>
@@ -269,7 +274,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               )}
             </div>
 
-            <div className="flex-1 min-h-0 p-3.5 sm:p-6 space-y-3.5 overflow-y-auto bg-[#FAF7F2]/30">
+            <div className="flex-1 min-h-0 p-3 sm:p-6 space-y-3.5 overflow-y-auto overflow-x-hidden bg-[#FAF7F2]/30">
               {activeConv.messages.map((msg) => {
                 if (msg.sender === 'system') {
                   return (
@@ -292,7 +297,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       </span>
                     )}
                     <div
-                      className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                      className={`max-w-[85%] sm:max-w-[78%] rounded-2xl px-3.5 sm:px-4 py-2.5 text-sm leading-relaxed break-words ${
                         isMe
                           ? 'bg-[#8B2635] text-white rounded-br-xs'
                           : 'bg-white border border-[#EAE2D6] text-[#1F1A17] rounded-bl-xs'
@@ -317,20 +322,35 @@ export const ChatView: React.FC<ChatViewProps> = ({
               })}
             </div>
 
-            <div className="px-5 py-2 border-t border-[#EAE2D6] bg-white flex items-center gap-2 overflow-x-auto">
-              <span className="text-[11px] font-semibold text-[#8B2635] shrink-0 flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> {t.chat.startersPrefix}
-              </span>
-              {activeConv.profile.convoStarters.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setDraft(s)}
-                  className="shrink-0 text-xs px-3 py-1 rounded-full bg-[#F4EFE6] hover:bg-[#EAE2D6] text-[#1F1A17] cursor-pointer"
-                >
-                  {s}
-                </button>
-              ))}
+            <div className="px-3 py-2 sm:px-5 border-t border-[#EAE2D6] bg-white shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowStarters((v) => !v)}
+                className="text-[11px] font-semibold text-[#8B2635] flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3 shrink-0" />
+                <span>{t.chat.startersPrefix}</span>
+                <span className="text-[#6B615A] font-normal">
+                  ({activeConv.profile.convoStarters.length})
+                </span>
+              </button>
+              {showStarters && (
+                <div className="mt-2 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                  {activeConv.profile.convoStarters.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        setDraft(s);
+                        setShowStarters(false);
+                      }}
+                      className="text-left text-xs px-3 py-1.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE2D6] text-[#1F1A17] break-words cursor-pointer"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {nudgeWarning && (

@@ -202,7 +202,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-3.5 px-5 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                disabled={busy}
+                className="w-full py-3.5 px-5 rounded-xl bg-[#8B2635] hover:bg-[#721D2A] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {t.auth.continueOtp}
                 <ArrowRight className="w-4 h-4" />

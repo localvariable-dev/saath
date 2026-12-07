@@ -83,6 +83,15 @@ export async function authRoutes(app: FastifyInstance) {
         if (!supaRes.ok) {
           const errText = await supaRes.text().catch(() => '');
           request.log.error({ status: supaRes.status, errText }, 'Supabase /auth/v1/otp failed');
+          if (supaRes.status === 429) {
+            return reply.code(429).send({
+              error: 'TooManyRequests',
+              message:
+                locale === 'mr'
+                  ? 'OTP आधीच पाठवला आहे. कृपया ६० सेकंदांनी पुन्हा प्रयत्न करा.'
+                  : 'OTP already sent. Please wait 60 seconds before requesting another.',
+            });
+          }
           return reply.code(502).send({
             error: 'SupabaseOtpFailed',
             message:

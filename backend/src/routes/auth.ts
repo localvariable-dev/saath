@@ -18,6 +18,27 @@ import {
 export async function authRoutes(app: FastifyInstance) {
   const server = app.withTypeProvider<ZodTypeProvider>();
 
+  app.get('/api/auth/email-template/otp', async (_request, reply) => {
+    reply.type('text/html; charset=utf-8');
+    return reply.send(`<!doctype html>
+<html lang="en">
+  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FAF7F2; color: #1F1A17; padding: 32px;">
+    <div style="max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1px solid #EAE2D6; border-radius: 16px; padding: 28px;">
+      <h2 style="margin: 0 0 8px; color: #8B2635;">Saath (साथ)</h2>
+      <p style="margin: 0 0 18px; color: #4A413B; font-size: 15px;">
+        Use this 6-digit verification code to sign in:
+      </p>
+      <div style="background: #F4EFE6; border-radius: 12px; padding: 16px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #1F1A17;">
+        {{ .Token }}
+      </div>
+      <p style="margin: 18px 0 0; color: #6B615A; font-size: 13px;">
+        This code expires in 10 minutes. If you didn't request this, you can safely ignore this email.
+      </p>
+    </div>
+  </body>
+</html>`);
+  });
+
   server.post(
     '/api/auth/otp/request',
     {

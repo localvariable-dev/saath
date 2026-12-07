@@ -1,5 +1,5 @@
 /**
- * S3 / Cloudflare R2 signed URL service + privacy-enforced photo variant resolution.
+ * S3 / Cloudflare R2 / Supabase Storage signed URL service + privacy-enforced photo variant resolution.
  */
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -16,10 +16,71 @@ const s3Client = new S3Client({
   },
 });
 
+function hasSupabaseStorage(): boolean {
+  return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function encodeStoragePath(objectKey: string): string {
+  return objectKey.split('/').map(encodeURIComponent).join('/');
+}
+
+async function createSupabaseSignedUploadUrl(objectKey: string): Promise<string | null> {
+  if (!hasSupabaseStorage()) return null;
+  const baseUrl = env.SUPABASE_URL!.replace(/\/$/, '');
+  const endpoint = `${baseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(env.SUPABASE_STORAGE_BUCKET)}/${encodeStoragePath(objectKey)}`;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY!,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY!}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { url?: string; signedURL?: string };
+    const signedPath = data.url ?? data.signedURL;
+    if (!signedPath) return null;
+    return signedPath.startsWith('http') ? signedPath : `${baseUrl}/storage/v1${signedPath}`;
+  } catch {
+    return null;
+  }
+}
+
+async function createSupabaseSignedReadUrl(objectKey: string, expiresIn = 900): Promise<string | null> {
+  if (!hasSupabaseStorage()) return null;
+  const baseUrl = env.SUPABASE_URL!.replace(/\/$/, '');
+  const endpoint = `${baseUrl}/storage/v1/object/sign/${encodeURIComponent(env.SUPABASE_STORAGE_BUCKET)}/${encodeStoragePath(objectKey)}`;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY!,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY!}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ expiresIn }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { signedURL?: string; signedUrl?: string };
+    const signedPath = data.signedURL ?? data.signedUrl;
+    if (!signedPath) return null;
+    return signedPath.startsWith('http') ? signedPath : `${baseUrl}/storage/v1${signedPath}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function createSignedUploadUrl(
   objectKey: string,
   contentType: string
 ): Promise<{ uploadUrl: string; objectKey: string }> {
+  const supabaseUrl = await createSupabaseSignedUploadUrl(objectKey);
+  if (supabaseUrl) {
+    return { uploadUrl: supabaseUrl, objectKey };
+  }
+
   const cmd = new PutObjectCommand({
     Bucket: env.S3_BUCKET,
     Key: objectKey,
@@ -37,6 +98,11 @@ export async function createSignedUploadUrl(
 }
 
 export async function createSignedReadUrl(objectKey: string, isBlurred = false): Promise<string> {
+  const supabaseUrl = await createSupabaseSignedReadUrl(objectKey, 900);
+  if (supabaseUrl) {
+    return isBlurred ? `${supabaseUrl}&blur=40&wm=saath` : supabaseUrl;
+  }
+
   if (env.S3_PUBLIC_CDN_URL) {
     const base = `${env.S3_PUBLIC_CDN_URL}/${objectKey}`;
     return isBlurred ? `${base}?blur=40&wm=saath` : base;

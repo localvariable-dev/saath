@@ -4,6 +4,7 @@ import { FastifyInstance } from 'fastify';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { prisma } from '../db/prisma.js';
+import { env } from '../config/env.js';
 import { notificationService } from '../services/notifications.js';
 import { checkOtpRateLimit, storeOtpCode, verifyOtpCode } from '../services/redis.js';
 import {
@@ -59,6 +60,91 @@ export async function authRoutes(app: FastifyInstance) {
     }
   );
 
+  async function upsertUserAndIssueSession(params: {
+    email: string | null;
+    phone: string | null;
+    emailVerified: boolean;
+    phoneVerified: boolean;
+    preferredLocale: 'mr' | 'en';
+    actingForUserId?: string;
+  }) {
+    const { email, phone, emailVerified, phoneVerified, preferredLocale, actingForUserId } = params;
+    const orFilters = [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])];
+    let user = await prisma.user.findFirst({
+      where: orFilters.length > 1 ? { OR: orFilters } : orFilters[0],
+      include: { profile: true, subscription: true },
+    });
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          phone,
+          emailVerified,
+          phoneVerified,
+          preferredLocale,
+          subscription: {
+            create: { tier: 'FREE', dailyIntroLimit: 6, priorityNotesLimit: 2 },
+          },
+          preferences: {
+            create: {
+              ageMin: 24,
+              ageMax: 34,
+              cities: ['पुणे', 'मुंबई', 'नाशिक'],
+              faiths: ['हिंदू'],
+              subCommunities: [],
+              diets: ['VEGETARIAN'],
+              verifiedOnly: true,
+            },
+          },
+        },
+        include: { profile: true, subscription: true },
+      });
+    } else if (user.preferredLocale !== preferredLocale) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { preferredLocale },
+        include: { profile: true, subscription: true },
+      });
+    }
+
+    let payload: JwtPayload = { sub: user.id, role: 'user' };
+    if (actingForUserId && actingForUserId !== user.id) {
+      const access = await prisma.coManagerAccess.findFirst({
+        where: { ownerId: actingForUserId, managerId: user.id },
+      });
+      if (!access) {
+        return { error: 'Forbidden' as const };
+      }
+      payload = { sub: user.id, role: 'co_manager', actingForUserId };
+    }
+
+    const accessToken = app.jwt.sign(payload);
+    const rawRefresh = crypto.randomBytes(40).toString('hex');
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(rawRefresh),
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    return {
+      session: {
+        accessToken,
+        refreshToken: rawRefresh,
+        user: {
+          id: user.id,
+          email: user.email,
+          phone: user.phone,
+          preferredLocale: user.preferredLocale,
+          hasProfile: Boolean(user.profile),
+          membership: user.subscription?.tier ?? 'FREE',
+        },
+      },
+    };
+  }
+
   server.post(
     '/api/auth/otp/verify',
     {
@@ -81,78 +167,83 @@ export async function authRoutes(app: FastifyInstance) {
       }
 
       const isEmail = identifier.includes('@');
-      let user = await prisma.user.findFirst({
-        where: isEmail ? { email: identifier } : { phone: identifier },
-        include: { profile: true, subscription: true },
+      const result = await upsertUserAndIssueSession({
+        email: isEmail ? identifier : null,
+        phone: isEmail ? null : identifier,
+        emailVerified: isEmail,
+        phoneVerified: !isEmail,
+        preferredLocale,
+        actingForUserId,
       });
 
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: isEmail ? identifier : null,
-            phone: isEmail ? null : identifier,
-            emailVerified: isEmail,
-            phoneVerified: !isEmail,
-            preferredLocale,
-            subscription: {
-              create: { tier: 'FREE', dailyIntroLimit: 6, priorityNotesLimit: 2 },
-            },
-            preferences: {
-              create: {
-                ageMin: 24,
-                ageMax: 34,
-                cities: ['पुणे', 'मुंबई', 'नाशिक'],
-                faiths: ['हिंदू'],
-                subCommunities: [],
-                diets: ['VEGETARIAN'],
-                verifiedOnly: true,
-              },
-            },
-          },
-          include: { profile: true, subscription: true },
-        });
-      } else if (user.preferredLocale !== preferredLocale) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { preferredLocale },
-          include: { profile: true, subscription: true },
+      if ('error' in result) {
+        return reply.code(403).send({ error: 'Forbidden', message: 'No co-manager access granted' });
+      }
+      return reply.send(result.session);
+    }
+  );
+
+  server.post(
+    '/api/auth/supabase/exchange',
+    {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Exchange a Supabase Auth access token (OAuth / Magic Link / Phone OTP) for Saath JWT tokens',
+        body: z.object({
+          supabaseAccessToken: z.string().min(10),
+          preferredLocale: z.enum(['mr', 'en']).default('mr'),
+          actingForUserId: z.string().optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+        return reply.code(501).send({
+          error: 'SupabaseNotConfigured',
+          message: 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured',
         });
       }
 
-      // Check co-manager permission if acting on behalf of a family member
-      let payload: JwtPayload = { sub: user.id, role: 'user' };
-      if (actingForUserId && actingForUserId !== user.id) {
-        const access = await prisma.coManagerAccess.findFirst({
-          where: { ownerId: actingForUserId, managerId: user.id },
+      const baseUrl = env.SUPABASE_URL.replace(/\/$/, '');
+      const authRes = await fetch(`${baseUrl}/auth/v1/user`, {
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${request.body.supabaseAccessToken}`,
+        },
+      });
+      if (!authRes.ok) {
+        return reply.code(401).send({
+          error: 'InvalidSupabaseToken',
+          message: 'Supabase Auth token could not be verified',
         });
-        if (!access) {
-          return reply.code(403).send({ error: 'Forbidden', message: 'No co-manager access granted' });
-        }
-        payload = { sub: user.id, role: 'co_manager', actingForUserId };
       }
 
-      const accessToken = app.jwt.sign(payload);
-      const rawRefresh = crypto.randomBytes(40).toString('hex');
-      await prisma.refreshToken.create({
-        data: {
-          userId: user.id,
-          tokenHash: hashToken(rawRefresh),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        },
+      const supaUser = (await authRes.json()) as {
+        email?: string;
+        phone?: string;
+        email_confirmed_at?: string | null;
+        phone_confirmed_at?: string | null;
+      };
+      if (!supaUser.email && !supaUser.phone) {
+        return reply.code(400).send({
+          error: 'MissingIdentifier',
+          message: 'Supabase user must have an email or phone number',
+        });
+      }
+
+      const result = await upsertUserAndIssueSession({
+        email: supaUser.email ?? null,
+        phone: supaUser.phone ?? null,
+        emailVerified: Boolean(supaUser.email_confirmed_at),
+        phoneVerified: Boolean(supaUser.phone_confirmed_at),
+        preferredLocale: request.body.preferredLocale,
+        actingForUserId: request.body.actingForUserId,
       });
 
-      return reply.send({
-        accessToken,
-        refreshToken: rawRefresh,
-        user: {
-          id: user.id,
-          email: user.email,
-          phone: user.phone,
-          preferredLocale: user.preferredLocale,
-          hasProfile: Boolean(user.profile),
-          membership: user.subscription?.tier ?? 'FREE',
-        },
-      });
+      if ('error' in result) {
+        return reply.code(403).send({ error: 'Forbidden', message: 'No co-manager access granted' });
+      }
+      return reply.send(result.session);
     }
   );
 

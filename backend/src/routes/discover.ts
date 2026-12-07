@@ -19,6 +19,7 @@ export async function discoverRoutes(app: FastifyInstance) {
         tags: ['Discover'],
         summary: 'Fetch curated introductions filtered by PartnerPreferences & PrivacyMode',
         querystring: z.object({
+          q: z.string().trim().min(1).max(80).optional(),
           city: z.string().optional(),
           subCommunity: z.string().optional(),
           diet: z.enum(['VEGETARIAN', 'EGGETARIAN', 'NON_VEGETARIAN', 'VEGAN', 'JAIN']).optional(),
@@ -70,6 +71,7 @@ export async function discoverRoutes(app: FastifyInstance) {
       const targetGender =
         viewerGender === 'Man' ? 'Woman' : viewerGender === 'Woman' ? 'Man' : undefined;
 
+      const searchTerm = request.query.q;
       const candidates = await prisma.profile.findMany({
         where: {
           userId: { notIn: Array.from(excludedIds) },
@@ -82,6 +84,22 @@ export async function discoverRoutes(app: FastifyInstance) {
             ? request.query.diet || (prefs?.diets?.length ? { in: prefs.diets } : undefined)
             : undefined,
           ...(mustBeVerified ? { verifiedId: true, verifiedWork: true } : {}),
+          ...(searchTerm
+            ? {
+                OR: [
+                  { name: { contains: searchTerm, mode: 'insensitive' } },
+                  { nameEn: { contains: searchTerm, mode: 'insensitive' } },
+                  { city: { contains: searchTerm, mode: 'insensitive' } },
+                  { cityEn: { contains: searchTerm, mode: 'insensitive' } },
+                  { profession: { contains: searchTerm, mode: 'insensitive' } },
+                  { company: { contains: searchTerm, mode: 'insensitive' } },
+                  { education: { contains: searchTerm, mode: 'insensitive' } },
+                  { community: { contains: searchTerm, mode: 'insensitive' } },
+                  { subCommunity: { contains: searchTerm, mode: 'insensitive' } },
+                  { gotra: { contains: searchTerm, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
         },
         include: {
           photos: { orderBy: { sortOrder: 'asc' } },

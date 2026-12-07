@@ -22,19 +22,40 @@ export async function authRoutes(app: FastifyInstance) {
     reply.type('text/html; charset=utf-8');
     return reply.send(`<!doctype html>
 <html lang="en">
-  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FAF7F2; color: #1F1A17; padding: 32px;">
-    <div style="max-width: 480px; margin: 0 auto; background: #FFFFFF; border: 1px solid #EAE2D6; border-radius: 16px; padding: 28px;">
-      <h2 style="margin: 0 0 8px; color: #8B2635;">Saath (साथ)</h2>
-      <p style="margin: 0 0 18px; color: #4A413B; font-size: 15px;">
-        Use this 6-digit verification code to sign in:
-      </p>
-      <div style="background: #F4EFE6; border-radius: 12px; padding: 16px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #1F1A17;">
-        {{ .Token }}
-      </div>
-      <p style="margin: 18px 0 0; color: #6B615A; font-size: 13px;">
-        This code expires in 10 minutes. If you didn't request this, you can safely ignore this email.
-      </p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Your Saath Sign-In Code</title>
+  </head>
+  <body style="margin: 0; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #FAF7F2; color: #1F1A17; line-height: 1.6;">
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0;">
+      Your 6-digit Saath sign-in code is {{ .Token }} (valid for 10 minutes).
     </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 520px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #EAE2D6; border-radius: 12px;">
+      <tr>
+        <td style="padding: 28px 32px;">
+          <p style="margin: 0 0 16px; font-size: 18px; font-weight: 700; color: #8B2635;">
+            Saath (साथ)
+          </p>
+          <p style="margin: 0 0 16px; font-size: 15px; color: #2B2420;">
+            Namaskar,
+          </p>
+          <p style="margin: 0 0 20px; font-size: 15px; color: #4A413B;">
+            We received a request to sign in to your Saath account using <strong>{{ .Email }}</strong>. Enter the 6-digit code below in the app to continue:
+          </p>
+          <p style="margin: 0 0 20px; padding: 14px 20px; background-color: #F4EFE6; border: 1px solid #E2D8C8; border-radius: 8px; text-align: center; font-size: 26px; font-weight: 700; letter-spacing: 5px; color: #1F1A17;">
+            {{ .Token }}
+          </p>
+          <p style="margin: 0 0 12px; font-size: 13px; color: #6B615A;">
+            This code is valid for 10 minutes and can only be used once. If you did not request this sign-in, you can safely ignore this message.
+          </p>
+          <hr style="border: none; border-top: 1px solid #EFE8DC; margin: 20px 0;" />
+          <p style="margin: 0; font-size: 12px; color: #8C8076;">
+            Sent by Saath Matrimony &middot; <a href="https://marathishaadi.online" style="color: #8B2635; text-decoration: none;">marathishaadi.online</a>
+          </p>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`);
   });

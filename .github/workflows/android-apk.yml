@@ -34,6 +34,8 @@ jobs:
         run: npm ci
 
       - name: Typecheck & build web app
+        env:
+          VITE_API_URL: https://90noyti8xnzkjybwvipwehxw.130.210.17.125.sslip.io
         run: npm run check
 
       - name: Sync Capacitor Android assets

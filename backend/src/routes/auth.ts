@@ -31,6 +31,7 @@ export async function authRoutes(app: FastifyInstance) {
         response: {
           200: z.object({ ok: z.boolean(), channel: z.enum(['sms', 'email']), expiresInSeconds: z.number() }),
           429: z.object({ error: z.string(), message: z.string() }),
+          502: z.object({ error: z.string(), message: z.string() }),
         },
       },
     },
@@ -47,9 +48,33 @@ export async function authRoutes(app: FastifyInstance) {
         });
       }
 
+      const isEmail = identifier.includes('@');
+      if (isEmail && env.EMAIL_PROVIDER === 'supabase' && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const baseUrl = env.SUPABASE_URL.replace(/\/$/, '');
+        const supaRes = await fetch(`${baseUrl}/auth/v1/otp`, {
+          method: 'POST',
+          headers: {
+            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email: identifier, create_user: true }),
+        });
+        if (!supaRes.ok) {
+          const errText = await supaRes.text().catch(() => '');
+          request.log.error({ status: supaRes.status, errText }, 'Supabase /auth/v1/otp failed');
+          return reply.code(502).send({
+            error: 'SupabaseOtpFailed',
+            message:
+              locale === 'mr'
+                ? 'ईमेल OTP पाठवण्यात अडचण आली. कृपया पुन्हा प्रयत्न करा.'
+                : 'Failed to send email OTP via Supabase.',
+          });
+        }
+        return reply.send({ ok: true, channel: 'email', expiresInSeconds: 600 });
+      }
+
       const code = generateRandomCode(6);
       await storeOtpCode(identifier, code);
-      const isEmail = identifier.includes('@');
       if (isEmail) {
         await notificationService.sendOtpEmail(identifier, code, locale);
       } else {
@@ -161,12 +186,28 @@ export async function authRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       const { identifier, code, preferredLocale, actingForUserId } = request.body;
-      const valid = await verifyOtpCode(identifier, code);
-      if (!valid) {
-        return reply.code(401).send({ error: 'InvalidOtp', message: 'Invalid or expired OTP code' });
+      const isEmail = identifier.includes('@');
+
+      if (isEmail && env.EMAIL_PROVIDER === 'supabase' && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const baseUrl = env.SUPABASE_URL.replace(/\/$/, '');
+        const verifyRes = await fetch(`${baseUrl}/auth/v1/verify`, {
+          method: 'POST',
+          headers: {
+            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email: identifier, token: code, type: 'email' }),
+        });
+        if (!verifyRes.ok) {
+          return reply.code(401).send({ error: 'InvalidOtp', message: 'Invalid or expired OTP code' });
+        }
+      } else {
+        const valid = await verifyOtpCode(identifier, code);
+        if (!valid) {
+          return reply.code(401).send({ error: 'InvalidOtp', message: 'Invalid or expired OTP code' });
+        }
       }
 
-      const isEmail = identifier.includes('@');
       const result = await upsertUserAndIssueSession({
         email: isEmail ? identifier : null,
         phone: isEmail ? null : identifier,
